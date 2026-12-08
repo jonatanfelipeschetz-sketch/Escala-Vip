@@ -1,0 +1,98 @@
+-- =====================================================================
+-- ESCALA CRIATIVO — banco de dados no Supabase
+-- Cole tudo isto em: Supabase → SQL Editor → New query → Run
+-- Antes de rodar, troque os e-mails dos líderes do VIP lá embaixo.
+-- =====================================================================
+
+-- 1) Checklist de cada cooperador em cada culto
+create table if not exists public.checklist (
+  id            bigint generated always as identity primary key,
+  culto_data    date        not null,
+  culto_horario text        not null default '',
+  funcao        text        not null,
+  pessoa        text        not null,
+  itens         text[]      not null default '{}',
+  total         int         not null default 0,
+  atualizado_em timestamptz not null default now(),
+  unique (culto_data, culto_horario, funcao)
+);
+
+-- 2) Pedidos de troca
+create table if not exists public.trocas (
+  id            bigint generated always as identity primary key,
+  culto_data    date        not null,
+  culto_horario text        not null default '',
+  culto_nome    text,
+  funcao        text        not null,
+  pessoa        text        not null,
+  motivo        text,
+  sugestao      text,
+  substituto    text,
+  status        text        not null default 'pendente'
+                check (status in ('pendente', 'aprovada', 'recusada')),
+  criado_em     timestamptz not null default now(),
+  resolvido_em  timestamptz,
+  resolvido_por text
+);
+
+-- 3) Quem é líder (só esses e-mails entram na área do líder)
+create table if not exists public.lideres (
+  email text primary key,
+  nome  text not null
+);
+
+insert into public.lideres (email, nome) values
+  ('sabrina@exemplo.com', 'Líder 1'),   -- troque pelo e-mail real do líder 1
+  ('elisson@exemplo.com', 'Líder 2')    -- troque pelo e-mail real do líder 2
+on conflict (email) do update set nome = excluded.nome;
+
+-- 4) Função que responde "quem está logado é líder?"
+create or replace function public.eh_lider()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.lideres
+    where lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$$;
+
+-- 5) Regras de acesso (RLS)
+alter table public.checklist enable row level security;
+alter table public.trocas    enable row level security;
+alter table public.lideres   enable row level security;
+
+drop policy if exists "checklist: todos leem"      on public.checklist;
+drop policy if exists "checklist: todos marcam"    on public.checklist;
+drop policy if exists "checklist: todos atualizam" on public.checklist;
+create policy "checklist: todos leem"      on public.checklist for select to anon, authenticated using (true);
+create policy "checklist: todos marcam"    on public.checklist for insert to anon, authenticated with check (true);
+create policy "checklist: todos atualizam" on public.checklist for update to anon, authenticated using (true) with check (true);
+
+drop policy if exists "trocas: cooperador pede"       on public.trocas;
+drop policy if exists "trocas: todos veem aprovadas"  on public.trocas;
+drop policy if exists "trocas: lider ve tudo"         on public.trocas;
+drop policy if exists "trocas: lider resolve"         on public.trocas;
+create policy "trocas: cooperador pede"      on public.trocas for insert to anon, authenticated
+  with check (status = 'pendente' and substituto is null and resolvido_em is null);
+create policy "trocas: todos veem aprovadas" on public.trocas for select to anon, authenticated
+  using (status = 'aprovada');
+create policy "trocas: lider ve tudo"        on public.trocas for select to authenticated
+  using (public.eh_lider());
+create policy "trocas: lider resolve"        on public.trocas for update to authenticated
+  using (public.eh_lider()) with check (public.eh_lider());
+
+drop policy if exists "lideres: so lider le" on public.lideres;
+create policy "lideres: so lider le" on public.lideres for select to authenticated
+  using (public.eh_lider());
+
+-- 6) Permissões da API
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on public.checklist to anon, authenticated;
+grant select, insert          on public.trocas    to anon;
+grant select, insert, update  on public.trocas    to authenticated;
+grant select                  on public.lideres   to authenticated;
+grant execute on function public.eh_lider() to anon, authenticated;
