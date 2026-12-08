@@ -495,7 +495,7 @@ function abrirTroca(c, f){
   try { if (!dlgT.open) dlgT.showModal(); } catch(e){ dlgT.setAttribute('open', ''); }
 }
 function linkZapTroca(c, f, motivo, sug){
-  const txt = `${oi(nomesLid.join(' e '))} Não vou conseguir servir como ${fnome(f)} no ${c.culto} de ${dataCurta(c)}.` + (motivo ? ` Motivo: ${motivo}.` : '') + (sug ? ` ${sug} topou cobrir.` : '') + ' Pode me ajudar com a troca?';
+  const txt = `Oi${nomesLid.length ? ', ' + nomesLid.join(' e ') : ''}, tudo bem? Não vou conseguir servir como ${fnome(f)} no ${c.culto} de ${dataCurta(c)}.` + (motivo ? ` Motivo: ${motivo}.` : '') + (sug ? ` ${sug} consegue me cobrir?` : '') + ' Pode me ajudar com a troca?';
   const comNum = LID.filter(numDe);
   return comNum.length ? comNum.map(l => `<a class="btn" href="${esc(zap(txt, numDe(l)))}" target="_blank" rel="noopener">Avisar ${esc(l.nome || 'líder')} no WhatsApp</a>`).join(' ')
     : `<a class="btn" href="${esc(zap(txt))}" target="_blank" rel="noopener">Avisar no WhatsApp</a>`;
