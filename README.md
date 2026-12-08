@@ -1,6 +1,5 @@
 # Escala Ministério VIP — Sara Itajaí
 
-Site do Ministério VIP: calendário visual, lista da escala, minha escala, checklists, pedidos de troca e área do líder (líderes do VIP).
 
 ## Arquivos
 
@@ -9,7 +8,6 @@ Site do Ministério VIP: calendário visual, lista da escala, minha escala, chec
 - `logo-branca.png`: logo da Sara.
 - `supabase.sql`: cria o banco de dados no Supabase (roda uma vez só).
 
-O site funciona mesmo sem o Supabase: o checklist fica salvo só no celular de cada pessoa e o pedido de troca vai pelo WhatsApp. Com o Supabase ligado, tudo fica salvo no banco e a área do líder passa a funcionar.
 
 ---
 
@@ -66,18 +64,6 @@ No `escala.js`, em `meses`, crie o mês novo com a chave `"AAAA-MM"`:
 
 ## O que cada pessoa vê
 
-- **Calendário / Lista:** escala do mês. Tocando no nome, abre o checklist daquela função.
 - **Minha escala:** a pessoa escolhe o nome e vê só os dias dela, com:
-  - **Abrir checklist**
   - **Adicionar à agenda:** abre o Calendário do iPhone ou o app de agenda do Android, com lembrete 2 horas antes.
   - **Pedir troca:** motivo e quem topou cobrir. O pedido vai para a área do líder.
-
-## Área do líder
-
-Aba **Área do líder**, com login (e-mail e senha criados no passo 4). Mostra o mês selecionado no topo:
-
-- **Furos de escala:** cultos futuros sem alguém numa função obrigatória e trocas pedidas que ainda não têm substituto.
-  As funções obrigatórias ficam em `funcoesObrigatorias` no `escala.js` (hoje: recepção 1 e recepção 2).
-- **Trocas pendentes:** escolher quem cobre e aprovar, ou recusar.
-- **Checklists:** a partir do dia do culto, quem completou, quem fez só uma parte e quem não marcou.
-- **Trocas resolvidas:** histórico do mês, com quem aprovou.

@@ -3,7 +3,7 @@
   ----------------------------------------
   Este é o único arquivo que você precisa editar todo mês.
   - config: nome da igreja, líderes e WhatsApp (só números, com 55 + DDD).
-  - funcoes: cada função, o checklist e a cor. "Recepção" tem 4 vagas (recepcao1 a recepcao4)
+  - funcoes: cada vaga e a cor. "Recepção" tem 4 vagas (recepcao1 a recepcao4)
     e "Estacionamento" tem 1; todas as vagas de recepção usam o mesmo checklist.
   - equipe: nomes de quem serve.
   - avisos: recados fixos que aparecem na aba Avisos.
@@ -13,58 +13,51 @@
     Em cada culto, "equipe" liga a vaga (a chave de "funcoes") à pessoa.
     "obs" é um recado opcional do dia. "semEscala: true" marca um dia sem escala (não conta como furo).
 */
-const checklistRecepcao = {
-  antes: [
-    "Apresentar-se para o Head do Culto e perguntar se tem algo em que pode ajudar",
-    "Colocar as bandeiras para a rua",
-    "30 min antes de começar o culto, pegar as placas no Base e ir para a porta de entrada (no culto de domingo, 4 pessoas: 2 ficam na porta interna e 2 na porta externa)"
-  ],
-  durante: [
-    "Recepcionar as pessoas com alegria e cordialidade",
-    "Após o terceiro louvor, os dois da porta externa podem ir para dentro do salão",
-    "Os que ficarem na porta interna: auxiliar na colocação de cadeiras e direcionar as pessoas que chegam para as cadeiras vazias"
-  ],
-  depois: [
-    "Ao fim do culto, guardar as bandeiras"
-  ]
-};
-
 window.ESCALA = {
   config: {
     igreja: "Sara Itajaí",
     ministerio: "Escala Ministério VIP",
     lideres: [
-      // Preencha com os líderes do VIP. WhatsApp só com números: 55 + DDD + número, ex.: "5547999990000"
+      // Opcional. Preencha com o líder do VIP para o WhatsApp de troca ir direto para ele. WhatsApp só com números: 55 + DDD + número, ex.: "5547999990000"
       { nome: "", whatsapp: "" }
     ],
     exemplo: false,
 
-    // Vagas que precisam ter alguém em todo culto. Se faltar, aparece como furo na área do líder.
-    funcoesObrigatorias: ["recepcao1", "recepcao2"],
+    funcoesObrigatorias: [],
 
     // Supabase: cole aqui a Project URL e a chave anon/publishable (Supabase → Project Settings → API).
     // Enquanto estiver vazio, o site funciona sem banco (checklist salvo só no celular, troca pelo WhatsApp).
     supabase: { url: "", anonKey: "" }
   },
 
+  // Texto da aba Funções (uma vez por função, na ordem que aparece no site)
+  guia: {
+    "Recepção": [
+      "Apresentar-se para o Head do Culto e perguntar se tem algo em que pode ajudar.",
+      "Colocar as bandeiras para a rua.",
+      "30 min antes de começar o culto, pegar as placas no Base e ir para a porta de entrada (no culto de domingo - 4 pessoas - 2 ficam na porta interna e 2 na porta externa).",
+      "Recepcionar as pessoas com alegria e cordialidade.",
+      "Após o terceiro louvor, os dois da porta externa podem ir para dentro do salão.",
+      "Os que ficarem na porta interna, auxiliar na colocação de cadeiras e direcionar as pessoas que chegam para as cadeiras vazias.",
+      "Ao fim do culto, guardar as bandeiras."
+    ],
+    "Estacionamento": [
+      "Pegar o colete no Base.",
+      "Auxiliar os motoristas ao manobrarem os carros.",
+      "Cuidar dos carros no estacionamento.",
+      "Em dias de chuva, auxiliar as famílias com guarda-chuva."
+    ]
+  },
+
   funcoes: {
-    recepcao1: { nome: "Recepção", cor: 1, descricao: "Recebe com carinho quem chega à igreja. Servir também é adorar.", checklist: checklistRecepcao },
-    recepcao2: { nome: "Recepção", cor: 1, descricao: "Recebe com carinho quem chega à igreja. Servir também é adorar.", checklist: checklistRecepcao },
-    recepcao3: { nome: "Recepção", cor: 1, descricao: "Recebe com carinho quem chega à igreja. Servir também é adorar.", checklist: checklistRecepcao },
-    recepcao4: { nome: "Recepção", cor: 1, descricao: "Recebe com carinho quem chega à igreja. Servir também é adorar.", checklist: checklistRecepcao },
+    recepcao1: { nome: "Recepção", cor: 1, descricao: "Recebe com carinho quem chega à igreja. Servir também é adorar." },
+    recepcao2: { nome: "Recepção", cor: 1, descricao: "Recebe com carinho quem chega à igreja. Servir também é adorar." },
+    recepcao3: { nome: "Recepção", cor: 1, descricao: "Recebe com carinho quem chega à igreja. Servir também é adorar." },
+    recepcao4: { nome: "Recepção", cor: 1, descricao: "Recebe com carinho quem chega à igreja. Servir também é adorar." },
     estacionamento: {
       nome: "Estacionamento",
       cor: 3,
-      descricao: "Organiza a entrada e a saída dos carros e ajuda quem chega a estacionar com segurança.",
-      checklist: {
-        antes: [],
-        durante: [
-          "Auxiliar os motoristas ao manobrarem os carros",
-          "Cuidar dos carros no estacionamento",
-          "Em dias de chuva, auxiliar as famílias com guarda-chuva"
-        ],
-        depois: []
-      }
+      descricao: "Organiza a entrada e a saída dos carros e ajuda quem chega a estacionar com segurança."
     }
   },
 

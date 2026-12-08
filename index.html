@@ -188,7 +188,6 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
     <a href="#minha">Minha escala</a>
     <a href="#funcoes">Funções</a>
     <a href="#avisos">Avisos</a>
-    <a href="#lider">Área do líder</a>
   </div>
 </nav>
 
@@ -221,7 +220,7 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
     </section>
 
     <section id="v-funcoes" hidden>
-      <div class="head"><h2>funções</h2><p class="muted" style="max-width:40ch">O que cada função faz. Para marcar o checklist do seu dia, toque no seu nome no calendário.</p></div>
+      <div class="head"><h2>funções</h2><p class="muted" style="max-width:40ch">O que cada função faz.</p></div>
       <div id="fns"></div>
     </section>
 
@@ -233,23 +232,10 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
       </div>
     </section>
 
-    <section id="v-lider" hidden>
-      <div id="lider"></div>
-    </section>
   </div>
 </main>
 
 <footer class="foot"><div class="wrap"><img src="logo-branca.png" alt="Sara"><span id="foot"></span></div></footer>
-
-<dialog id="dlg" aria-labelledby="dlgT">
-  <div class="dh"><h3 id="dlgT"></h3><p id="dlgS"></p></div>
-  <div class="db" id="dlgB"></div>
-  <div class="df">
-    <div class="meter"><i id="dlgM"></i></div>
-    <span id="dlgP" class="muted"></span>
-    <span style="display:flex;gap:8px"><button class="btn" id="limpar">Desmarcar tudo</button><button class="btn main" id="fechar">Fechar</button></span>
-  </div>
-</dialog>
 
 <dialog id="dlgTroca" aria-labelledby="trT">
   <form id="formTroca" style="display:contents">
@@ -307,7 +293,6 @@ const pessoasEquipe = () => [...new Set([...(D.equipe || []), ...todos.flatMap(c
 const SBC = C.supabase || {};
 let sb = null;
 try { if (SBC.url && SBC.anonKey && window.supabase) sb = window.supabase.createClient(SBC.url, SBC.anonKey); } catch(e){ sb = null; }
-let ckDB = {};          // checklist vindo do banco: chave -> {itens, total, pessoa, atualizado_em}
 let aprovadas = [];     // trocas aprovadas (mudam a escala)
 const kSlot = (d, h, f) => `${d}|${h || ''}|${f}`;
 
@@ -329,23 +314,8 @@ let sel = null;
 const doMes = () => todos.filter(c => c.mes === mes);
 const acha = (d, h) => todos.find(c => c.data === d && c.horario === h);
 
-/* ---------- Checklist ---------- */
-const itens = f => { const x = (F[f] && F[f].checklist) || {}; return ['antes','durante','depois'].flatMap(s => (x[s] || []).map((t, i) => ({s, t, id: s + i}))); };
-const ckKey = (c, f) => `vip:ck:${c.data}:${c.horario}:${f}`;
-const feitosDe = (c, f) => { const db = ckDB[kSlot(c.data, c.horario, f)]; return db ? (db.itens || []) : store.get(ckKey(c, f), []); };
-const progresso = (c, f) => { const ids = itens(f).map(i => i.id); const feitos = feitosDe(c, f).filter(id => ids.includes(id)); return [feitos.length, ids.length]; };
-const attrs = (c, f) => `data-d="${esc(c.data)}" data-h="${esc(c.horario)}" data-f="${esc(f)}"`;
 const pilha = c => Object.entries(c.equipe).map(([f, p]) =>
-  `<button class="pill ${est(f)}" ${attrs(c, f)} title="Abrir checklist">${esc(p)}<small>${esc(fnome(f))}</small></button>`).join('');
-
-async function salvaCk(c, f, ids){
-  store.set(ckKey(c, f), ids);
-  if (!sb) return 'local';
-  const row = {culto_data: c.data, culto_horario: c.horario, funcao: f, pessoa: c.equipe[f] || '', itens: ids, total: itens(f).length, atualizado_em: new Date().toISOString()};
-  ckDB[kSlot(c.data, c.horario, f)] = row;
-  const { error } = await sb.from('checklist').upsert(row, { onConflict: 'culto_data,culto_horario,funcao' });
-  return error ? 'erro' : 'ok';
-}
+  `<span class="pill ${est(f)}">${esc(p)}<small>${esc(fnome(f))}</small></span>`).join('');
 
 /* ---------- Agenda (.ics abre no app de calendário) ---------- */
 const f8 = x => x.getFullYear() + String(x.getMonth()+1).padStart(2,'0') + String(x.getDate()).padStart(2,'0');
@@ -420,7 +390,7 @@ function renderCal(){
       <p style="margin-top:8px"><b>${esc(c.culto)}</b>, ${esc(quando(c))}</p>
       ${c.obs ? `<p class="obs muted">${esc(c.obs)}</p>` : ''}
       ${Object.entries(c.orig).map(([f, p]) => `<p class="obs muted">${esc(c.equipe[f])} cobre ${esc(p)} como ${esc(fnome(f))}.</p>`).join('')}
-    </div><div><p class="muted" style="margin-bottom:10px;font-size:15px">Toque no seu nome para abrir o checklist</p><div class="crew">${pilha(c)}</div></div>`).join('')
+    </div><div><div class="crew">${pilha(c)}</div></div>`).join('')
     : '<p class="muted">Nenhum culto neste mês.</p>';
 }
 
@@ -437,7 +407,7 @@ function renderLista(){
       <div class="dd"><span class="n">${d.getDate()}</span><span class="w">${CURTO[d.getDay()]}</span></div>
       <div><header><h3>${esc(c.culto)}</h3><span class="muted">${esc(quando(c))}${past ? ', já aconteceu' : nx ? ', é o próximo' : ''}</span></header>
       ${c.obs ? `<p class="obs muted">${esc(c.obs)}</p>` : ''}
-      <div class="crew">${Object.entries(c.equipe).map(([f, p]) => `<button class="pill ${est(f)}" ${attrs(c, f)} style="${q && !norm(p).includes(q) ? 'opacity:.35' : ''}">${esc(p)}<small>${esc(fnome(f))}</small></button>`).join('')}</div></div>
+      <div class="crew">${Object.entries(c.equipe).map(([f, p]) => `<span class="pill ${est(f)}" style="${q && !norm(p).includes(q) ? 'opacity:.35' : ''}">${esc(p)}<small>${esc(fnome(f))}</small></span>`).join('')}</div></div>
     </article>`;
   }).join('');
 }
@@ -446,14 +416,14 @@ function renderMinha(){
   const nomes = pessoasEquipe();
   const atual = store.get('vip:pessoa', '');
   $('#pessoa').innerHTML = `<option value="">Escolha seu nome</option>` + nomes.map(n => `<option${n === atual ? ' selected' : ''}>${esc(n)}</option>`).join('');
-  if (!atual){ $('#resumo').textContent = 'Escolha seu nome para ver só os seus dias, o horário de chegada e o checklist de cada um. O site lembra da escolha neste aparelho.'; $('#mine').innerHTML = ''; return; }
+  if (!atual){ $('#resumo').textContent = 'Escolha seu nome para ver só os seus dias, e o horário de chegada de cada um. O site lembra da escolha neste aparelho.'; $('#mine').innerHTML = ''; return; }
   const meus = doMes().flatMap(c => Object.entries(c.equipe).filter(([, p]) => p === atual).map(([f]) => ({c, f})));
   const futuros = meus.filter(x => pd(x.c.data) >= hoje).length;
   $('#resumo').textContent = meus.length
     ? `${atual}, você serve ${meus.length} ${meus.length === 1 ? 'vez' : 'vezes'} em ${mesTxt(mes)}${futuros < meus.length ? ` (${futuros} ainda por vir)` : ''}.`
     : `${atual}, você não está na escala de ${mesTxt(mes)}. Se quiser servir, fale com ${lidTxt}.`;
   $('#mine').innerHTML = meus.map(({c, f}) => {
-    const d = pd(c.data), [k, n] = progresso(c, f), past = d < hoje;
+    const d = pd(c.data), past = d < hoje;
     return `<article class="item" style="${past ? 'opacity:.5' : ''}">
       <div class="dd"><span class="n">${d.getDate()}</span><span class="w">${CURTO[d.getDay()]}</span></div>
       <div><span class="pill ${est(f)}">${esc(fnome(f))}</span>
@@ -461,11 +431,8 @@ function renderMinha(){
         <p>${c.horario ? `Chegada às <b>${esc(hLabel(c.horario))}</b>` : 'Horário a definir'}</p>
         ${c.orig[f] ? `<p class="muted" style="font-size:15px;margin-top:4px">Você cobre ${esc(c.orig[f])} neste dia.</p>` : ''}
         ${c.obs ? `<p class="muted" style="font-size:15px;margin-top:4px">${esc(c.obs)}</p>` : ''}
-        <div class="meter" title="${k} de ${n} itens"><i style="width:${n ? Math.round(k / n * 100) : 0}%"></i></div>
-        <p class="muted" style="font-size:14px;margin-top:6px">Checklist: ${k} de ${n} itens</p>
         <div class="acts">
-          <button class="btn main" ${attrs(c, f)}>Abrir checklist</button>
-          <button class="btn" data-agenda="1" data-d="${esc(c.data)}" data-h="${esc(c.horario)}" data-af="${esc(f)}">Adicionar à agenda</button>
+          <button class="btn main" data-agenda="1" data-d="${esc(c.data)}" data-h="${esc(c.horario)}" data-af="${esc(f)}">Adicionar à agenda</button>
           ${past ? '' : `<button class="btn" data-troca="1" data-d="${esc(c.data)}" data-h="${esc(c.horario)}" data-tf="${esc(f)}">Pedir troca</button>`}
         </div></div>
     </article>`;
@@ -473,10 +440,10 @@ function renderMinha(){
 }
 
 function renderFuncoes(){
-  const nomes = {antes:'Antes do culto', durante:'Durante', depois:'Depois'};
-  $('#fns').innerHTML = Object.entries(F).map(([k, x]) => `<section class="fn">
-    <div><h3>${esc(x.nome || k)}</h3><p class="muted">${esc(x.descricao || '')}</p></div>
-    <div class="cols">${(() => { let n = 1; return ['antes','durante','depois'].map(s => { const st = n; n += ((x.checklist || {})[s] || []).length; return `<div><h4>${nomes[s]}</h4><ol start="${st}">${((x.checklist || {})[s] || []).map(t => `<li>${rotulo(t)}</li>`).join('') || '<li class="muted">Nada específico</li>'}</ol></div>`; }).join(''); })()}</div>
+  const guia = D.guia || {};
+  $('#fns').innerHTML = Object.entries(guia).map(([nome, itens]) => `<section class="fn">
+    <div><h3>${esc(nome)}</h3></div>
+    <div><ol style="margin:0;padding-left:1.3em">${itens.map(t => `<li style="margin-bottom:10px">${esc(t)}</li>`).join('')}</ol></div>
   </section>`).join('');
 }
 
@@ -490,45 +457,6 @@ function renderAvisos(){
   $('#foot').textContent = [C.igreja, C.ministerio].filter(Boolean).join(', ');
 }
 
-/* ---------- Diálogo do checklist ---------- */
-const dlg = $('#dlg');
-let atualCk = null;
-function abrirCk(c, f){
-  if (!c) return;
-  atualCk = {c, f};
-  const x = F[f] || {};
-  $('#dlgT').textContent = `${fnome(f)}: ${c.equipe[f] || ''}`;
-  $('#dlgS').textContent = `${dataLonga(c)}, ${c.culto}. ` + (c.horario ? `Chegada às ${hLabel(c.horario)}.` : 'Horário a definir.');
-  const feitos = feitosDe(c, f);
-  const nomes = {antes:'Antes do culto', durante:'Durante', depois:'Depois'};
-  const its = itens(f);
-  $('#dlgB').innerHTML = (x.descricao ? `<p class="muted" style="margin-top:16px;font-size:15px">${esc(x.descricao)}</p>` : '') +
-    (its.length ? ['antes','durante','depois'].map(s => { const g = its.filter(i => i.s === s); return g.length ? `<h4>${nomes[s]}</h4>` +
-      g.map(i => `<label class="ck"><input type="checkbox" value="${esc(i.id)}"${feitos.includes(i.id) ? ' checked' : ''}><span>${rotulo(i.t)}</span></label>`).join('') : ''; }).join('')
-    : '<p class="empty">Esta função ainda não tem checklist.</p>');
-  atualizaP();
-  try { if (!dlg.open) dlg.showModal(); } catch(e){ dlg.setAttribute('open', ''); }
-}
-function atualizaP(status){
-  if (!atualCk) return;
-  const [k, n] = progresso(atualCk.c, atualCk.f);
-  $('#dlgM').style.width = (n ? Math.round(k / n * 100) : 0) + '%';
-  const base = n ? (k === n ? 'Tudo pronto. Bom culto!' : `${k} de ${n} itens`) : '';
-  $('#dlgP').textContent = base + (status === 'erro' ? '. Sem conexão: salvo só neste aparelho' : status === 'ok' ? '. Salvo' : '');
-}
-$('#dlgB').addEventListener('change', async e => {
-  if (!atualCk || e.target.type !== 'checkbox') return;
-  const {c, f} = atualCk;
-  const ids = [...$('#dlgB').querySelectorAll('input:checked')].map(i => i.value);
-  if (sb) ckDB[kSlot(c.data, c.horario, f)] = {...(ckDB[kSlot(c.data, c.horario, f)] || {}), itens: ids};
-  atualizaP();
-  atualizaP(await salvaCk(c, f, ids));
-});
-$('#limpar').addEventListener('click', async () => { if (!atualCk) return; await salvaCk(atualCk.c, atualCk.f, []); abrirCk(atualCk.c, atualCk.f); });
-$('#fechar').addEventListener('click', () => { try { dlg.close(); } catch(e){ dlg.removeAttribute('open'); renderMinha(); } });
-dlg.addEventListener('close', () => { renderMinha(); if (location.hash === '#lider') renderLider(); });
-dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-
 /* ---------- Pedido de troca ---------- */
 const dlgT = $('#dlgTroca');
 let atualTr = null;
@@ -539,7 +467,7 @@ function abrirTroca(c, f){
   $('#trS').textContent = `${pessoa}, ${fnome(f)}: ${dataLonga(c)}, ${c.culto}.`;
   $('#trMotivo').value = '';
   $('#trSug').innerHTML = '<option value="">Ainda não</option>' + pessoasEquipe().filter(n => n !== pessoa).map(n => `<option>${esc(n)}</option>`).join('');
-  $('#trMsg').textContent = sb ? `O pedido vai para ${nomesLid.join(' e ') || 'a liderança'} aprovar.` : 'O pedido vai pelo WhatsApp.';
+  $('#trMsg').textContent = 'O pedido vai pelo WhatsApp.';
   $('#trEnviar').hidden = false; $('#trEnviar').disabled = false; $('#trFechar').textContent = 'Cancelar';
   $('#trZap').innerHTML = '';
   $('#trB').querySelectorAll('textarea,select').forEach(el => el.disabled = false);
@@ -555,154 +483,31 @@ $('#formTroca').addEventListener('submit', async e => {
   e.preventDefault();
   if (!atualTr) return;
   const {c, f} = atualTr, motivo = $('#trMotivo').value.trim(), sug = $('#trSug').value;
-  if (!sb){ $('#trZap').innerHTML = linkZapTroca(c, f, motivo, sug); $('#trEnviar').hidden = true; $('#trFechar').textContent = 'Fechar'; return; }
-  $('#trEnviar').disabled = true; $('#trMsg').textContent = 'Enviando…';
-  const { error } = await sb.from('trocas').insert({culto_data: c.data, culto_horario: c.horario, culto_nome: c.culto, funcao: f, pessoa: c.equipe[f] || '', motivo: motivo || null, sugestao: sug || null});
-  if (error){ $('#trMsg').textContent = 'Não foi possível enviar agora. Avise pelo WhatsApp:'; $('#trZap').innerHTML = linkZapTroca(c, f, motivo, sug); $('#trEnviar').disabled = false; return; }
-  $('#trMsg').textContent = `Pedido enviado. ${nomesLid.length ? nomesLid.join(' e ') + (nomesLid.length > 1 ? ' vão' : ' vai') : 'A liderança vai'} aprovar e escolher quem cobre. Se quiser, avise também no WhatsApp.`;
-  $('#trZap').innerHTML = linkZapTroca(c, f, motivo, sug);
-  $('#trEnviar').hidden = true; $('#trFechar').textContent = 'Fechar';
-  $('#trB').querySelectorAll('textarea,select').forEach(el => el.disabled = true);
+  { $('#trZap').innerHTML = linkZapTroca(c, f, motivo, sug); $('#trEnviar').hidden = true; $('#trFechar').textContent = 'Fechar'; return; }
 });
 $('#trFechar').addEventListener('click', () => { try { dlgT.close(); } catch(e){ dlgT.removeAttribute('open'); } });
 dlgT.addEventListener('click', e => { if (e.target === dlgT) dlgT.close(); });
 
 /* ---------- Área do líder ---------- */
-let sessao = null, lider = null, trocasLider = [], liderErro = '';
 async function carregaBanco(){
   if (!sb) return;
   const ini = meses[0] ? meses[0] + '-01' : '2000-01-01';
-  const [ck, tr] = await Promise.all([
-    sb.from('checklist').select('culto_data,culto_horario,funcao,pessoa,itens,total,atualizado_em').gte('culto_data', ini),
-    sb.from('trocas').select('*').eq('status', 'aprovada').gte('culto_data', ini)
-  ]);
-  if (!ck.error){ ckDB = {}; (ck.data || []).forEach(r => { ckDB[kSlot(r.culto_data, r.culto_horario, r.funcao)] = r; }); }
+  const tr = await sb.from('trocas').select('*').eq('status', 'aprovada').gte('culto_data', ini);
   if (!tr.error){ aprovadas = (tr.data || []).sort((a, b) => String(a.resolvido_em).localeCompare(String(b.resolvido_em))); }
   monta();
 }
-async function carregaLider(){
-  lider = null; trocasLider = []; liderErro = '';
-  if (!sb || !sessao) return;
-  const { data: l, error } = await sb.from('lideres').select('nome,email');
-  if (error){ liderErro = 'Não foi possível conferir o acesso agora. Tente de novo em instantes.'; return; }
-  const meu = (l || []).find(x => norm(x.email) === norm(sessao.user.email));
-  if (!meu){ liderErro = 'Esta conta não tem acesso à área do líder.'; return; }
-  lider = meu;
-  const ini = meses[0] ? meses[0] + '-01' : '2000-01-01';
-  const { data: t } = await sb.from('trocas').select('*').gte('culto_data', ini).order('criado_em', {ascending: false});
-  trocasLider = t || [];
-}
-
-function furosDoMes(){
-  const out = [];
-  doMes().filter(c => pd(c.data) >= hoje && !c.semEscala).forEach(c => {
-    OBRIG.filter(f => !c.equipe[f]).forEach(f => out.push({c, txt: `${fnome(f)} sem ninguém escalado`}));
-    trocasLider.filter(t => t.status === 'pendente' && t.culto_data === c.data && (t.culto_horario || '') === c.horario)
-      .forEach(t => out.push({c, txt: `${t.pessoa} pediu troca de ${fnome(t.funcao)} e ainda não tem substituto`}));
-  });
-  return out;
-}
-function checklistsDoMes(){
-  return doMes().filter(c => pd(c.data) <= hoje).map(c => ({c, slots: Object.entries(c.equipe).map(([f, p]) => { const [k, n] = progresso(c, f); return {f, p, k, n}; })}));
-}
-
-function renderLider(){
-  const box = $('#lider');
-  if (!sb){
-    box.innerHTML = `<div class="head"><h2>área do líder</h2></div>
-      <div class="dia" style="display:block"><h3 style="margin-bottom:10px">falta ligar o banco de dados</h3>
-      <p>A área do líder funciona quando o Supabase estiver configurado no arquivo <b>escala.js</b> (campo <b>supabase</b>). O passo a passo está no README.</p></div>`;
-    return;
-  }
-  if (!sessao){
-    box.innerHTML = `<div class="head"><h2>área do líder</h2></div>
-      <form class="login" id="formLogin">
-        <p class="muted">Acesso só para ${esc(nomesLid.join(' e ') || 'a liderança')}.</p>
-        <label class="fld">E-mail<input type="email" id="lgEmail" autocomplete="username" required></label>
-        <label class="fld">Senha<input type="password" id="lgSenha" autocomplete="current-password" required></label>
-        <button class="btn main" type="submit" id="lgBtn">Entrar</button>
-        <p class="msg" id="lgMsg" aria-live="polite"></p>
-      </form>`;
-    $('#formLogin').addEventListener('submit', async e => {
-      e.preventDefault();
-      $('#lgBtn').disabled = true; $('#lgMsg').textContent = 'Entrando…';
-      const { error } = await sb.auth.signInWithPassword({ email: $('#lgEmail').value.trim(), password: $('#lgSenha').value });
-      if (error){ $('#lgBtn').disabled = false; $('#lgMsg').textContent = 'E-mail ou senha incorretos.'; }
-    });
-    return;
-  }
-  if (!lider){
-    box.innerHTML = `<div class="head"><h2>área do líder</h2></div><p class="empty">${esc(liderErro || 'Conferindo acesso…')}</p>
-      ${liderErro ? '<button class="btn" id="sair">Sair</button>' : ''}`;
-    return;
-  }
-  const furos = furosDoMes(), pend = trocasLider.filter(t => t.status === 'pendente'), resolvidas = trocasLider.filter(t => t.status !== 'pendente' && String(t.culto_data).startsWith(mes));
-  const cks = checklistsDoMes(), incompletos = cks.flatMap(x => x.slots.filter(s => pd(x.c.data) < hoje && s.k < s.n)).length;
-  const nomeCulto = t => { const c = acha(t.culto_data, t.culto_horario || ''); return c ? `${dataCurta(c)}, ${c.culto}` : `${t.culto_data}${t.culto_nome ? ', ' + t.culto_nome : ''}`; };
-  const opcoes = (t) => '<option value="">Quem vai cobrir?</option>' + pessoasEquipe().filter(n => n !== t.pessoa).map(n => `<option${n === t.sugestao ? ' selected' : ''}>${esc(n)}</option>`).join('');
-  box.innerHTML = `<div class="head"><h2>área do líder</h2>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="muted">Olá, ${esc(lider.nome)}. Mostrando ${esc(mesTxt(mes))}.</span><button class="btn" id="atualizar">Atualizar</button><button class="btn" id="sair">Sair</button></div></div>
-    <div class="stats">
-      <div class="stat${furos.length ? ' alerta' : ''}"><b>${furos.length}</b>furos de escala</div>
-      <div class="stat${pend.length ? ' alerta' : ''}"><b>${pend.length}</b>trocas esperando aprovação</div>
-      <div class="stat${incompletos ? ' alerta' : ''}"><b>${incompletos}</b>checklists não cumpridos</div>
-    </div>
-
-    <h3 class="sec">furos de escala</h3>
-    <div class="lst">${furos.length ? furos.map(x => `<div class="row"><span><b>${esc(dataCurta(x.c))}</b>, ${esc(x.c.culto)}</span><span>${esc(x.txt)}</span></div>`).join('')
-      : '<p class="muted">Nenhum furo nos próximos cultos deste mês.</p>'}</div>
-
-    <h3 class="sec">trocas pendentes</h3>
-    <div class="lst">${pend.length ? pend.map(t => `<div class="row troca">
-        <div><b>${esc(t.pessoa)}</b> pediu para sair de <b>${esc(fnome(t.funcao))}</b><br><span class="muted">${esc(nomeCulto(t))}</span>
-          ${t.motivo ? `<br><span class="muted">Motivo: ${esc(t.motivo)}</span>` : ''}${t.sugestao ? `<br><span class="muted">Sugeriu: ${esc(t.sugestao)}</span>` : ''}</div>
-        <div class="acao"><select data-sub="${esc(t.id)}" aria-label="Quem vai cobrir">${opcoes(t)}</select>
-          <button class="btn main" data-aprovar="${esc(t.id)}">Aprovar</button><button class="btn" data-recusar="${esc(t.id)}">Recusar</button></div>
-      </div>`).join('') : '<p class="muted">Nenhum pedido esperando.</p>'}</div>
-    <p class="msg" id="liderMsg" aria-live="polite"></p>
-
-    <h3 class="sec">checklists</h3>
-    <div class="lst">${cks.length ? cks.map(x => `<div class="row" style="align-items:flex-start">
-        <span><b>${esc(dataCurta(x.c))}</b>, ${esc(x.c.culto)}</span>
-        <span class="ckl">${x.slots.map(s => `<span><span class="tag ${s.n && s.k === s.n ? 'ok' : s.k ? 'meio' : 'nao'}">${s.n && s.k === s.n ? 'completo' : s.k ? `${s.k} de ${s.n}` : 'não marcou'}</span> ${esc(s.p)}, ${esc(fnome(s.f))}</span>`).join('')}</span>
-      </div>`).join('') : '<p class="muted">Os checklists aparecem aqui a partir do dia de cada culto.</p>'}</div>
-
-    <h3 class="sec">trocas resolvidas</h3>
-    <div class="lst">${resolvidas.length ? resolvidas.map(t => `<div class="row"><span><b>${esc(t.pessoa)}</b>, ${esc(fnome(t.funcao))}: ${esc(nomeCulto(t))}</span>
-        <span>${t.status === 'aprovada' ? `aprovada, ${esc(t.substituto || '')} cobre` : 'recusada'}${t.resolvido_por ? `<span class="muted">, por ${esc(t.resolvido_por)}</span>` : ''}</span></div>`).join('')
-      : '<p class="muted">Nenhuma troca resolvida neste mês.</p>'}</div>`;
-}
-
-async function resolveTroca(id, status){
-  const t = trocasLider.find(x => String(x.id) === String(id));
-  if (!t) return;
-  const sub = status === 'aprovada' ? ($(`select[data-sub="${CSS.escape(String(id))}"]`) || {}).value : null;
-  if (status === 'aprovada' && !sub){ $('#liderMsg').textContent = 'Escolha quem vai cobrir antes de aprovar.'; return; }
-  $('#liderMsg').textContent = 'Salvando…';
-  const { error } = await sb.from('trocas').update({status, substituto: sub || null, resolvido_em: new Date().toISOString(), resolvido_por: lider ? lider.nome : null}).eq('id', t.id);
-  if (error){ $('#liderMsg').textContent = 'Não foi possível salvar. Tente de novo.'; return; }
-  await atualizaTudo();
-}
-
 async function atualizaTudo(){
   await carregaBanco();
-  if (sessao) await carregaLider();
   tudo();
 }
 
 /* ---------- Eventos ---------- */
 document.addEventListener('click', e => {
   const t = e.target;
-  const b = t.closest('button[data-f]');
-  if (b){ abrirCk(acha(b.dataset.d, b.dataset.h), b.dataset.f); return; }
   const ag = t.closest('button[data-agenda]');
   if (ag){ const c = acha(ag.dataset.d, ag.dataset.h); if (c) agenda(c, ag.dataset.af); return; }
   const tr = t.closest('button[data-troca]');
   if (tr){ abrirTroca(acha(tr.dataset.d, tr.dataset.h), tr.dataset.tf); return; }
-  const ap = t.closest('button[data-aprovar]'); if (ap){ resolveTroca(ap.dataset.aprovar, 'aprovada'); return; }
-  const rc = t.closest('button[data-recusar]'); if (rc){ resolveTroca(rc.dataset.recusar, 'recusada'); return; }
-  if (t.closest('#sair')){ sb && sb.auth.signOut(); return; }
-  if (t.closest('#atualizar')){ atualizaTudo(); return; }
   const dia = t.closest('button[data-dia]');
   if (dia){ sel = dia.dataset.dia; renderCal(); if (matchMedia('(max-width:640px)').matches) $('#dia').scrollIntoView({block:'nearest'}); }
 });
@@ -716,7 +521,7 @@ $('#copiar').addEventListener('click', e => {
   try { navigator.clipboard.writeText(textoMes()).then(ok, () => { b.textContent = 'Não deu para copiar'; }); } catch(err){ b.textContent = 'Não deu para copiar'; }
 });
 
-const VIEWS = ['calendario','lista','minha','funcoes','avisos','lider'];
+const VIEWS = ['calendario','lista','minha','funcoes','avisos'];
 function rota(){
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'calendario';
   VIEWS.forEach(x => { $('#v-' + x).hidden = x !== v; });
@@ -724,16 +529,11 @@ function rota(){
     if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
 }
-function tudo(){ renderTopo(); renderCal(); renderLista(); renderMinha(); renderLider(); }
+function tudo(){ renderTopo(); renderCal(); renderLista(); renderMinha(); }
 window.addEventListener('hashchange', rota);
 tudo(); renderFuncoes(); renderAvisos(); rota();
 
 if (sb){
-  sb.auth.onAuthStateChange((ev, s) => {
-    const antes = sessao && sessao.user && sessao.user.id;
-    sessao = s;
-    if ((s && s.user && s.user.id) !== antes) setTimeout(async () => { if (s) await carregaLider(); else { lider = null; trocasLider = []; } renderLider(); }, 0);
-  });
   atualizaTudo();
 }
 }
