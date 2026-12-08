@@ -258,6 +258,16 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
 
 <footer class="foot"><div class="wrap"><img src="logo-branca.png" alt="Sara"><span id="foot"></span></div></footer>
 
+<dialog id="dlgAg" aria-labelledby="agT">
+  <div class="dh"><h3 id="agT">adicionar à agenda</h3><p id="agS"></p></div>
+  <div class="db" style="display:grid;gap:12px">
+    <a class="btn main" id="agGoogle" href="#" target="_blank" rel="noopener">Google Agenda</a>
+    <button class="btn" id="agApple" type="button">iPhone (Calendário)</button>
+    <p class="muted" style="font-size:14px">No iPhone, o lembrete avisa 2 horas antes. No Google Agenda, vale o lembrete padrão da sua conta.</p>
+  </div>
+  <div class="df"><span></span><button class="btn" id="agFechar" type="button">Fechar</button></div>
+</dialog>
+
 <dialog id="dlgTroca" aria-labelledby="trT">
   <form id="formTroca" style="display:contents">
     <div class="dh"><h3 id="trT">pedir troca</h3><p id="trS"></p></div>
@@ -359,6 +369,31 @@ function agenda(c, f){
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   } catch(e){}
 }
+function googleUrl(c, f){
+  let dates;
+  if (c.horario){ const ini = toMin(c.horario); dates = `${utc(c.data, ini)}/${utc(c.data, ini + 180)}`; }
+  else { const a = pd(c.data), b = new Date(a); b.setDate(b.getDate() + 1); dates = `${f8(a)}/${f8(b)}`; }
+  const det = (c.horario ? `Chegada da equipe às ${hLabel(c.horario)}.` : 'Horário a definir.') + ' Escala Ministério VIP.';
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+    + '&text=' + encodeURIComponent(`${fnome(f)}: ${c.culto}`)
+    + '&dates=' + dates
+    + '&details=' + encodeURIComponent(det)
+    + '&location=' + encodeURIComponent(C.igreja || '')
+    + '&ctz=America/Sao_Paulo';
+}
+const dlgAg = $('#dlgAg');
+let atualAg = null;
+function abrirAgenda(c, f){
+  if (!c) return;
+  atualAg = {c, f};
+  $('#agS').textContent = `${fnome(f)}: ${dataLonga(c)}, ${c.culto}. ${c.horario ? 'Chegada às ' + hLabel(c.horario) + '.' : 'Horário a definir.'}`;
+  $('#agGoogle').href = googleUrl(c, f);
+  try { if (!dlgAg.open) dlgAg.showModal(); } catch(e){ dlgAg.setAttribute('open', ''); }
+}
+$('#agApple').addEventListener('click', () => { if (atualAg) agenda(atualAg.c, atualAg.f); });
+$('#agGoogle').addEventListener('click', () => { setTimeout(() => { try { dlgAg.close(); } catch(e){} }, 300); });
+$('#agFechar').addEventListener('click', () => { try { dlgAg.close(); } catch(e){ dlgAg.removeAttribute('open'); } });
+dlgAg.addEventListener('click', e => { if (e.target === dlgAg) dlgAg.close(); });
 const zap = (txt, num) => 'https://wa.me/' + String(num || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(txt);
 
 function textoMes(){
@@ -526,7 +561,7 @@ async function atualizaTudo(){
 document.addEventListener('click', e => {
   const t = e.target;
   const ag = t.closest('button[data-agenda]');
-  if (ag){ const c = acha(ag.dataset.d, ag.dataset.h); if (c) agenda(c, ag.dataset.af); return; }
+  if (ag){ const c = acha(ag.dataset.d, ag.dataset.h); if (c) abrirAgenda(c, ag.dataset.af); return; }
   const tr = t.closest('button[data-troca]');
   if (tr){ abrirTroca(acha(tr.dataset.d, tr.dataset.h), tr.dataset.tf); return; }
   const dia = t.closest('button[data-dia]');
