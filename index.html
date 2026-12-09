@@ -187,7 +187,7 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
   <div class="wrap">
     <h2 style="font-size:clamp(30px,5vw,48px);margin-bottom:14px">Como posso servir hoje?</h2>
     <p class="muted" style="max-width:56ch;margin-bottom:20px">Confira as datas, os cultos e quem serve em cada função. Encontre o seu nome e adicione as suas datas direto na sua agenda pessoal.</p>
-    <a class="btn main" id="pdfBtn" href="escala-vip-dezembro-2026.pdf" download="Escala-Ministerio-VIP-Dezembro-2026.pdf">Escala completa (PDF)</a>
+    <button class="btn main" id="pdfBtn" type="button">Escala completa (PDF)</button>
   </div>
 </section>
 
@@ -199,6 +199,7 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
     <a href="#funcoes">Funções</a>
     <a href="#avisos">Avisos</a>
     <a href="#servir">Servir no próximo mês</a>
+    <a href="#lider">Área do líder</a>
   </div>
 </nav>
 
@@ -243,6 +244,10 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
       </div>
     </section>
 
+    <section id="v-lider" hidden>
+      <div id="lider"></div>
+    </section>
+
     <section id="v-servir" hidden>
       <div class="head"><h2>servir no próximo mês</h2></div>
       <aside class="contato" style="max-width:720px">
@@ -259,6 +264,17 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
 </main>
 
 <footer class="foot"><div class="wrap"><img src="logo-branca.png" alt="Sara"><span id="foot"></span></div></footer>
+
+<dialog id="dlgEsc" aria-labelledby="escT">
+  <div class="dh"><h3 id="escT">escala completa</h3><p id="escS"></p></div>
+  <div class="db" style="display:grid;gap:12px;max-height:65vh;overflow:auto">
+    <img id="escPrev" alt="Prévia da escala" style="width:100%;border-radius:12px;display:none">
+    <p class="muted" id="escMsg">Montando a escala…</p>
+    <button class="btn main" id="escPdf" type="button" disabled>Baixar PDF (para imprimir)</button>
+    <button class="btn" id="escJpg" type="button" disabled>Salvar imagem (JPEG)</button>
+  </div>
+  <div class="df"><span></span><button class="btn" id="escFechar" type="button">Fechar</button></div>
+</dialog>
 
 <dialog id="dlgAg" aria-labelledby="agT">
   <div class="dh"><h3 id="agT">adicionar à agenda</h3><p id="agS"></p></div>
@@ -333,6 +349,7 @@ const numPessoa = nome => (nome && CTT[nChave(nome)]) || '';
 const SBC = C.supabase || {};
 let sb = null;
 try { if (SBC.url && SBC.anonKey && window.supabase) sb = window.supabase.createClient(SBC.url, SBC.anonKey); } catch(e){ sb = null; }
+let sessao = null, lider = null, trocasLider = [], liderErro = '', ultimaAprovada = null;
 let aprovadas = [];     // trocas aprovadas (mudam a escala)
 const kSlot = (d, h, f) => `${d}|${h || ''}|${f}`;
 
@@ -524,6 +541,172 @@ function renderAvisos(){
   $('#foot').textContent = [C.igreja, C.ministerio].filter(Boolean).join(', ');
 }
 
+
+/* ---------- Escala completa: PDF para imprimir ou JPEG, montados na hora ---------- */
+const hex2rgb = h => { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+const mixHex = (a, b, t) => { const A = hex2rgb(a), B = hex2rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const carregaImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+const rrect = (x, y, w, h, r, ctx) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+function quebra(ctx, texto, maxW){
+  const out = []; let linha = '';
+  String(texto).split(/\s+/).forEach(p => { const t = linha ? linha + ' ' + p : p; if (ctx.measureText(t).width > maxW && linha){ out.push(linha); linha = p; } else linha = t; });
+  if (linha) out.push(linha); return out;
+}
+async function montaImagem(){
+  try { await document.fonts.ready; } catch(e){}
+  const T = (D.temas || {})[mes] || {};
+  const vinho = T.vinho || '#4a0d12', t0 = (T.topo && T.topo[0]) || '#2e0709', t2 = (T.topo && T.topo[1]) || '#6b1118', ouro = T.ouro || '#e8b84a';
+  const rows = doMes(), FF = getComputedStyle(document.body).fontFamily;
+  const W = 1600, PAD = 48, GAP = 28, dois = rows.length > 14;
+  const colsDados = dois ? [rows.slice(0, Math.ceil(rows.length / 2)), rows.slice(Math.ceil(rows.length / 2))] : [rows];
+  const cw = dois ? (W - PAD * 2 - GAP) / 2 : W - PAD * 2;
+  const larg = dois ? [100, 205, 250] : [190, 360, 640];
+  larg.push(cw - larg[0] - larg[1] - larg[2]);
+  const k = dois ? 0.82 : 1, base = dois ? 70 : 86, HEAD = 58;
+  const recep = c => { const n = Object.entries(c.equipe).filter(([f]) => f.startsWith('recepcao')).map(([, p]) => p); const o = []; for (let i = 0; i < n.length; i += 2) o.push(n.slice(i, i + 2).join('  •  ')); return o; };
+  const estac = c => Object.entries(c.equipe).filter(([f]) => !f.startsWith('recepcao')).map(([, p]) => p).join(' / ');
+  const altura = c => Math.max(base, recep(c).length * 36 * k + 30);
+  const cardH = HEAD + Math.max(...colsDados.map(col => col.reduce((a, c) => a + altura(c), 0)));
+  const tmp = document.createElement('canvas').getContext('2d');
+  tmp.font = `500 ${22}px ${FF}`;
+  const rodape = T.rodape || '', verso = T.versiculo || '';
+  const linhasRod = quebra(tmp, rodape, 860), linhasVer = quebra(tmp, verso, 560);
+  const HF = 40 + Math.max(linhasRod.length, linhasVer.length, 1) * 32;
+  const HH = 300, topo = HH + 40, H = Math.round(topo + cardH + 36 + HF + 24);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const txt = (t, x, y, px, peso, cor, maxW, align = 'center', estilo = '') => {
+    let f = px; ctx.textAlign = align; ctx.fillStyle = cor; ctx.textBaseline = 'middle';
+    do { ctx.font = `${estilo} ${peso} ${f}px ${FF}`; f -= 1; } while (maxW && ctx.measureText(t).width > maxW && f > 11);
+    ctx.fillText(t, x, y);
+  };
+  // fundo e cabeçalho
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, t0); g.addColorStop(.35, vinho); g.addColorStop(1, t2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const logo = await carregaImg('logo-branca.png');
+  if (logo){ const lh = 96, lw = lh * logo.width / logo.height; ctx.drawImage(logo, PAD + 12, HH / 2 - lh / 2 + 8, lw, lh); }
+  ctx.fillStyle = ouro; ctx.fillRect(PAD + 392, 60, 3, 190);
+  const mnome = MESES[Number(mes.slice(5, 7)) - 1].toUpperCase(), ano = mes.slice(0, 4);
+  const tx = PAD + 430;
+  txt('ESCALA DO', tx, 98, 46, 800, '#ffffff', 520, 'left');
+  txt('MINISTÉRIO VIP', tx, 170, 74, 800, ouro, T.imagem ? 560 : 900, 'left');
+  ctx.save(); if ('letterSpacing' in ctx) ctx.letterSpacing = '8px';
+  txt(`${mnome} / ${ano}`, tx, 238, 30, 700, '#ffffff', T.imagem ? 520 : 900, 'left'); ctx.restore();
+  if (T.imagem){
+    const im = await carregaImg(T.imagem);
+    if (im){
+      const bx = W - PAD - 470, by = 36, bw = 470, bh = HH - 72;
+      ctx.save(); rrect(bx, by, bw, bh, 24, ctx); ctx.clip();
+      const sc = Math.max(bw / im.width, bh / im.height), dw = im.width * sc, dh = im.height * sc;
+      ctx.drawImage(im, bx + (bw - dw) / 2, by + (bh - dh) / 2, dw, dh); ctx.restore();
+      ctx.strokeStyle = ouro; ctx.lineWidth = 3; rrect(bx, by, bw, bh, 24, ctx); ctx.stroke();
+    }
+  }
+  // tabelas
+  const A = mixHex(vinho, '#000000', .32), B = mixHex(vinho, '#ffffff', .04);
+  colsDados.forEach((col, ci) => {
+    const x0 = PAD + ci * (cw + GAP), y0 = topo;
+    ctx.save(); rrect(x0, y0, cw, cardH, 26, ctx); ctx.clip();
+    const gh = ctx.createLinearGradient(0, y0, 0, y0 + HEAD); gh.addColorStop(0, mixHex(ouro, '#ffffff', .35)); gh.addColorStop(1, mixHex(ouro, '#000000', .12));
+    ctx.fillStyle = gh; ctx.fillRect(x0, y0, cw, HEAD);
+    let cx = x0; const centros = larg.map(w => { const c = cx + w / 2; cx += w; return c; });
+    ['DATA', 'DIA DA SEMANA', 'RECEPÇÃO', 'ESTACIONAMENTO'].forEach((h, i) => txt(h, centros[i], y0 + HEAD / 2, 21 * k, 800, '#2a1705', larg[i] - 16));
+    let y = y0 + HEAD;
+    col.forEach((c, i) => {
+      const h = altura(c), cy = y + h / 2, d = pd(c.data);
+      ctx.fillStyle = i % 2 ? B : A; ctx.fillRect(x0, y, cw, h);
+      ctx.fillStyle = ouro + 'bf'; ctx.fillRect(x0, y + h - 1, cw, 1.5);
+      txt(`${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`, centros[0], cy, 32 * k, 800, '#ffffff', larg[0] - 12);
+      const suf = (String(c.culto).match(/[–-]\s*(Manhã|Noite)$/) || [])[1];
+      const padrao = c.semEscala || /^(Arena Jovem|Culto da Família|Culto de Fé & Milagres|12 Dias para 12 Meses)/.test(c.culto);
+      const dia = cap1(DIAS[d.getDay()]);
+      const mo = /culto/i.test(c.obs || '') ? (c.obs || '').match(/(\d{1,2}h\d*)/) : null;
+      const cheg = c.horario ? `chegada às ${hLabel(c.horario)}` : '';
+      const l1 = padrao || suf ? dia + (suf ? ` – ${suf}` : '') : c.culto;
+      const l2 = (padrao || suf ? '' : dia + (cheg || mo ? ' · ' : '')) + (mo ? `Culto ${mo[1]} · chegada ${hLabel(c.horario)}` : cheg ? cap1(cheg) : '');
+      txt(l1, centros[1], l2 ? cy - 13 * k : cy, 27 * k, 700, '#ffffff', larg[1] - 14);
+      if (l2) txt(l2, centros[1], cy + 17 * k, 17 * k, 500, ouro, larg[1] - 14);
+      if (c.semEscala){
+        const bx = x0 + larg[0] + larg[1], bw = cw - larg[0] - larg[1];
+        const gb = ctx.createLinearGradient(0, y, 0, y + h); gb.addColorStop(0, mixHex(ouro, '#ffffff', .3)); gb.addColorStop(1, mixHex(ouro, '#000000', .1));
+        ctx.fillStyle = gb; ctx.fillRect(bx, y, bw, h - 1);
+        txt(c.culto, bx + bw / 2, cy, 30 * k, 800, '#2a1705', bw - 24);
+      } else {
+        const rl = recep(c), lh = 36 * k, y1 = cy - (rl.length - 1) * lh / 2;
+        rl.forEach((t, li) => txt(t, centros[2], y1 + li * lh, 27 * k, 700, '#ffffff', larg[2] - 16));
+        const e = estac(c); if (e) txt(e, centros[3], cy, 27 * k, 700, '#ffffff', larg[3] - 14);
+      }
+      y += h;
+    });
+    ctx.restore();
+    ctx.strokeStyle = ouro; ctx.lineWidth = 3; rrect(x0, y0, cw, cardH, 26, ctx); ctx.stroke();
+  });
+  // rodapé
+  const fy = topo + cardH + 36;
+  ctx.fillStyle = ouro + '99'; ctx.fillRect(PAD, fy - 12, W - PAD * 2, 1.5);
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#ffffffe6'; ctx.font = `500 22px ${FF}`;
+  linhasRod.forEach((l, i) => ctx.fillText(l, PAD, fy + 24 + i * 32));
+  ctx.textAlign = 'right'; ctx.font = `italic 500 22px ${FF}`; ctx.fillStyle = ouro;
+  linhasVer.forEach((l, i) => ctx.fillText(l, W - PAD, fy + 24 + i * 32));
+  return cv;
+}
+async function criaPdf(jpegBlob, wpx, hpx){
+  const jpg = new Uint8Array(await jpegBlob.arrayBuffer());
+  const PW = 595.28, PH = 841.89, M = 20;
+  let w = PW - 2 * M, h = w * hpx / wpx; if (h > PH - 2 * M){ h = PH - 2 * M; w = h * wpx / hpx; }
+  const x = (PW - w) / 2, y = PH - M - h;
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const push = b => { const u = typeof b === 'string' ? enc.encode(b) : b; parts.push(u); len += u.length; };
+  const obj = (n, body) => { offs[n] = len; push(`${n} 0 obj\n${body}\nendobj\n`); };
+  push('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  offs[4] = len; push(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${wpx} /Height ${hpx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); push(jpg); push('\nendstream\nendobj\n');
+  const cs = `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im0 Do Q`;
+  obj(5, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+  const xr = len; let t = 'xref\n0 6\n0000000000 65535 f \n';
+  for (let i = 1; i <= 5; i++) t += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  push(t + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(parts, {type: 'application/pdf'});
+}
+const ehIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+async function salvaArquivo(blob, nome, tentaCompartilhar){
+  if (tentaCompartilhar && navigator.canShare && (/Android/.test(navigator.userAgent) || ehIOS())){
+    try { const f = new File([blob], nome, {type: blob.type}); if (navigator.canShare({files: [f]})){ await navigator.share({files: [f]}); return; } }
+    catch(e){ if (e && e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob);
+  if (ehIOS()){ window.location.href = url; setTimeout(() => URL.revokeObjectURL(url), 120000); return; }
+  const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+const dlgEsc = $('#dlgEsc');
+let arqEsc = null, prevUrl = '';
+async function abrirEscala(){
+  const nomeMes = `${MESES[Number(mes.slice(5, 7)) - 1]} ${mes.slice(0, 4)}`;
+  $('#escS').textContent = `Ministério VIP, ${nomeMes}.`;
+  $('#escMsg').textContent = 'Montando a escala…'; $('#escMsg').hidden = false;
+  $('#escPrev').style.display = 'none'; $('#escPdf').disabled = true; $('#escJpg').disabled = true; arqEsc = null;
+  try { if (!dlgEsc.open) dlgEsc.showModal(); } catch(e){ dlgEsc.setAttribute('open', ''); }
+  try {
+    const cv = await montaImagem();
+    const jpg = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92));
+    const pdf = await criaPdf(jpg, cv.width, cv.height);
+    const base = `Escala-Ministerio-VIP-${MESES[Number(mes.slice(5, 7)) - 1]}-${mes.slice(0, 4)}`;
+    arqEsc = {jpg, pdf, base};
+    if (prevUrl) URL.revokeObjectURL(prevUrl);
+    prevUrl = URL.createObjectURL(jpg); $('#escPrev').src = prevUrl; $('#escPrev').style.display = 'block';
+    $('#escMsg').hidden = true; $('#escPdf').disabled = false; $('#escJpg').disabled = false;
+  } catch(e){ $('#escMsg').textContent = 'Não foi possível montar a escala agora. Tente de novo.'; }
+}
+$('#pdfBtn').addEventListener('click', abrirEscala);
+$('#escPdf').addEventListener('click', () => { if (arqEsc) salvaArquivo(arqEsc.pdf, arqEsc.base + '.pdf', false); });
+$('#escJpg').addEventListener('click', () => { if (arqEsc) salvaArquivo(arqEsc.jpg, arqEsc.base + '.jpg', true); });
+$('#escFechar').addEventListener('click', () => { try { dlgEsc.close(); } catch(e){ dlgEsc.removeAttribute('open'); } });
+dlgEsc.addEventListener('click', e => { if (e.target === dlgEsc) dlgEsc.close(); });
+
 /* ---------- Pedido de troca ---------- */
 const dlgT = $('#dlgTroca');
 let atualTr = null;
@@ -550,6 +733,20 @@ function abrirTroca(c, f){
   atualizaLinksTroca();
   try { if (!dlgT.open) dlgT.showModal(); } catch(e){ dlgT.setAttribute('open', ''); }
 }
+const regTr = new Set();
+async function registraTroca(){
+  if (!sb || !atualTr) return;
+  const {c, f} = atualTr, motivo = $('#trMotivo').value.trim(), sug = $('#trSug').value;
+  const k = `${c.data}|${c.horario}|${f}|${sug}`;
+  if (regTr.has(k)) return;
+  regTr.add(k);
+  try {
+    await sb.from('trocas').insert({culto_data: c.data, culto_horario: c.horario || '', culto_nome: c.culto, funcao: f,
+      pessoa: c.equipe[f] || '', motivo: motivo || null, sugestao: sug || null});
+  } catch(e){}
+}
+$('#trSolicitar').addEventListener('click', registraTroca);
+$('#trAvisar').addEventListener('click', registraTroca);
 $('#trMotivo').addEventListener('input', atualizaLinksTroca);
 $('#trSug').addEventListener('change', atualizaLinksTroca);
 $('#trFechar').addEventListener('click', () => { try { dlgT.close(); } catch(e){ dlgT.removeAttribute('open'); } });
@@ -563,8 +760,81 @@ async function carregaBanco(){
   if (!tr.error){ aprovadas = (tr.data || []).sort((a, b) => String(a.resolvido_em).localeCompare(String(b.resolvido_em))); }
   monta();
 }
+async function carregaLider(){
+  lider = null; trocasLider = [];
+  if (!sb || !sessao) return;
+  const l = await sb.from('lideres').select('email,nome');
+  const meu = String(sessao.user.email || '').toLowerCase();
+  lider = ((l.data || []).find(x => String(x.email).toLowerCase() === meu)) || null;
+  if (!lider) return;
+  const t = await sb.from('trocas').select('*').order('criado_em', {ascending: false}).limit(100);
+  if (!t.error) trocasLider = t.data || [];
+}
+const dataTr = t => { const d = pd(t.culto_data); return `${CURTO[d.getDay()]} ${d.getDate()}/${String(d.getMonth() + 1).padStart(2, '0')}`; };
+function renderLider(){
+  const el = $('#lider'); if (!el) return;
+  const cab = '<div class="head"><h2>área do líder</h2></div>';
+  if (!sb){ el.innerHTML = cab + '<p class="muted">A área do líder ainda não está ativa. Falta ligar o Supabase (veja o README).</p>'; return; }
+  if (!sessao){
+    if (el.querySelector('#formLogin')) { const m = el.querySelector('#lgMsg'); if (m) m.textContent = liderErro; return; }
+    el.innerHTML = cab + `<form id="formLogin" class="login">
+      <label class="fld">E-mail<input id="lgEmail" type="email" autocomplete="username" required></label>
+      <label class="fld">Senha<input id="lgSenha" type="password" autocomplete="current-password" required></label>
+      <button class="btn main" type="submit">Entrar</button>
+      <p class="msg" id="lgMsg">${esc(liderErro)}</p></form>`;
+    return;
+  }
+  if (!lider){
+    el.innerHTML = cab + `<p class="muted" style="margin-bottom:14px">O e-mail ${esc(sessao.user.email || '')} não está na lista de líderes.</p><button class="btn" id="sair">Sair</button>`;
+    return;
+  }
+  const pend = trocasLider.filter(t => t.status === 'pendente');
+  const hist = trocasLider.filter(t => t.status !== 'pendente').slice(0, 20);
+  const flash = trocasLider.find(t => String(t.id) === ultimaAprovada && t.status === 'aprovada' && t.substituto);
+  const card = t => {
+    const opts = '<option value="">Quem vai cobrir?</option>' + pessoasEquipe().filter(n => norm(n) !== norm(t.pessoa))
+      .map(n => `<option${t.sugestao && norm(n) === norm(t.sugestao) ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    return `<div class="row" data-troca-id="${t.id}" style="align-items:flex-start">
+      <div><b>${esc(t.pessoa)}</b> <span class="muted">${esc(fnome(t.funcao))}</span><br>
+        <span>${esc(dataTr(t))}${t.culto_nome ? ' · ' + esc(t.culto_nome) : ''}</span><br>
+        ${t.motivo ? `<span class="muted">Motivo: ${esc(t.motivo)}</span><br>` : ''}
+        <span class="muted">${t.sugestao ? 'Sugeriu: ' + esc(t.sugestao) : 'Sem sugestão de quem cobre'}</span></div>
+      <div class="acao" style="display:grid;gap:8px;min-width:220px">
+        <select aria-label="Quem vai cobrir">${opts}</select>
+        <div style="display:flex;gap:8px"><button class="btn main" data-aprovar="${t.id}">Aprovar</button><button class="btn" data-recusar="${t.id}">Recusar</button></div>
+        <p class="msg" style="margin:0"></p>
+      </div></div>`;
+  };
+  el.innerHTML = cab + `<p class="muted" style="margin-bottom:18px">Olá, ${esc(lider.nome || sessao.user.email)}.
+      <button class="btn" id="atualizar" style="min-height:36px;padding:0 14px;margin-left:8px">Atualizar</button>
+      <button class="btn" id="sair" style="min-height:36px;padding:0 14px">Sair</button></p>
+    ${flash ? `<aside class="contato" style="margin-bottom:28px"><h3 style="font-size:20px;margin-bottom:8px">Troca aprovada e já aplicada na escala</h3>
+      <p class="muted" style="margin-bottom:14px">${esc(flash.pessoa)} → ${esc(flash.substituto)} (${esc(fnome(flash.funcao))}, ${esc(dataTr(flash))}). Avise as duas pessoas pelo WhatsApp:</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px">${botoesAviso(flash, 'main')}</div></aside>` : ''}
+    <h3 class="sec">pedidos de troca</h3>
+    <div class="lst">${pend.length ? pend.map(card).join('') : '<p class="muted">Nenhum pedido pendente.</p>'}</div>
+    <h3 class="sec">resolvidos</h3>
+    <div class="lst">${hist.length ? hist.map(t => `<div class="row"><span><span class="tag ${t.status === 'aprovada' ? 'ok' : 'nao'}">${t.status}</span> ${esc(t.pessoa)} (${esc(fnome(t.funcao))}, ${esc(dataTr(t))})${t.status === 'aprovada' && t.substituto ? ' → ' + esc(t.substituto) : ''}</span>${t.status === 'aprovada' && t.substituto ? `<span style="display:flex;flex-wrap:wrap;gap:8px">${botoesAviso(t)}</span>` : ''}</div>`).join('') : '<p class="muted">Nada resolvido ainda.</p>'}</div>`;
+}
+const msgAvisoPessoa = t => `Oi, ${t.pessoa}! A liderança aprovou a sua troca: ${t.substituto} vai servir no seu lugar como ${fnome(t.funcao)} no ${t.culto_nome || 'culto'} de ${dataTr(t)}. Obrigado por avisar!`;
+const msgAvisoSub = t => `Oi, ${t.substituto}! A liderança aprovou a troca: você vai servir como ${fnome(t.funcao)} no ${t.culto_nome || 'culto'} de ${dataTr(t)}${t.culto_horario ? ', chegada às ' + hLabel(t.culto_horario) : ''}, no lugar de ${t.pessoa}. Obrigado por topar cobrir!`;
+const botoesAviso = (t, cls) => `<a class="btn ${cls || ''}" target="_blank" rel="noopener" href="${esc(zap(msgAvisoPessoa(t), numPessoa(t.pessoa)))}">Avisar ${esc(t.pessoa)}</a>
+  <a class="btn ${cls || ''}" target="_blank" rel="noopener" href="${esc(zap(msgAvisoSub(t), numPessoa(t.substituto)))}">Avisar ${esc(t.substituto)}</a>`;
+async function resolveTroca(id, status){
+  const cardEl = document.querySelector(`[data-troca-id="${id}"]`), msg = cardEl && cardEl.querySelector('.msg');
+  const sub = status === 'aprovada' ? cardEl.querySelector('select').value : '';
+  if (status === 'aprovada' && !sub){ if (msg) msg.textContent = 'Escolha quem vai cobrir antes de aprovar.'; return; }
+  cardEl.querySelectorAll('button').forEach(b => b.disabled = true);
+  const upd = {status, resolvido_em: new Date().toISOString(), resolvido_por: (lider && lider.nome) || (sessao && sessao.user.email) || ''};
+  if (sub) upd.substituto = sub;
+  const r = await sb.from('trocas').update(upd).eq('id', id).select();
+  if (r.error || !(r.data || []).length){ cardEl.querySelectorAll('button').forEach(b => b.disabled = false); if (msg) msg.textContent = 'Não foi possível salvar. Confira se você está logado como líder.'; return; }
+  if (status === 'aprovada') ultimaAprovada = String(id);
+  await atualizaTudo();
+}
 async function atualizaTudo(){
   await carregaBanco();
+  await carregaLider();
   tudo();
 }
 
@@ -575,8 +845,20 @@ document.addEventListener('click', e => {
   if (ag){ const c = acha(ag.dataset.d, ag.dataset.h); if (c) abrirAgenda(c, ag.dataset.af); return; }
   const tr = t.closest('button[data-troca]');
   if (tr){ abrirTroca(acha(tr.dataset.d, tr.dataset.h), tr.dataset.tf); return; }
+  const ap = t.closest('button[data-aprovar]'); if (ap){ resolveTroca(ap.dataset.aprovar, 'aprovada'); return; }
+  const rc = t.closest('button[data-recusar]'); if (rc){ resolveTroca(rc.dataset.recusar, 'recusada'); return; }
+  if (t.closest('#sair')){ sb && sb.auth.signOut(); return; }
+  if (t.closest('#atualizar')){ atualizaTudo(); return; }
   const dia = t.closest('button[data-dia]');
   if (dia){ sel = dia.dataset.dia; renderCal(); if (matchMedia('(max-width:640px)').matches) $('#dia').scrollIntoView({block:'nearest'}); }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'formLogin') return;
+  e.preventDefault();
+  if (!sb) return;
+  const m = $('#lgMsg'); m.textContent = 'Entrando…';
+  const r = await sb.auth.signInWithPassword({email: $('#lgEmail').value.trim(), password: $('#lgSenha').value});
+  if (r.error){ liderErro = 'E-mail ou senha incorretos.'; m.textContent = liderErro; } else { liderErro = ''; }
 });
 $('#busca').addEventListener('input', renderLista);
 $('#pessoa').addEventListener('change', e => { store.set('vip:pessoa', e.target.value); renderMinha(); });
@@ -588,7 +870,7 @@ $('#copiar').addEventListener('click', e => {
   try { navigator.clipboard.writeText(textoMes()).then(ok, () => { b.textContent = 'Não deu para copiar'; }); } catch(err){ b.textContent = 'Não deu para copiar'; }
 });
 
-const VIEWS = ['calendario','lista','minha','funcoes','avisos','servir'];
+const VIEWS = ['calendario','lista','minha','funcoes','avisos','servir','lider'];
 function rota(){
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'calendario';
   VIEWS.forEach(x => { $('#v-' + x).hidden = x !== v; });
@@ -604,14 +886,17 @@ function aplicaTema(){
   r.setProperty('--silver', T.ouro || '#e8b84a');
   const im = $('#topimg');
   if (T.imagem){ im.style.backgroundImage = `url("${T.imagem}")`; im.hidden = false; } else { im.hidden = true; im.style.backgroundImage = ''; }
-  const b = $('#pdfBtn');
-  if (T.pdf){ b.href = T.pdf; b.setAttribute('download', T.pdfNome || 'escala.pdf'); b.hidden = false; } else { b.hidden = true; }
+  $('#pdfBtn').hidden = !doMes().length;
 }
-function tudo(){ aplicaTema(); renderTopo(); renderCal(); renderLista(); renderMinha(); }
+function tudo(){ aplicaTema(); renderTopo(); renderCal(); renderLista(); renderMinha(); renderLider(); }
 window.addEventListener('hashchange', rota);
 tudo(); renderFuncoes(); renderAvisos(); rota();
 
 if (sb){
+  sb.auth.onAuthStateChange((_ev, ses) => {
+    sessao = ses;
+    setTimeout(async () => { await carregaLider(); renderLider(); }, 0);
+  });
   atualizaTudo();
 }
 }

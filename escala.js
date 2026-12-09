@@ -115,10 +115,12 @@ window.ESCALA = {
   // Tema de cada mês: cores, imagem do cabeçalho e PDF da escala completa.
   temas: {
     "2026-12": { vinho: "#4a0d12", topo: ["#2e0709", "#6b1118"], ouro: "#e8b84a",
-                 pdf: "escala-vip-dezembro-2026.pdf", pdfNome: "Escala-Ministerio-VIP-Dezembro-2026.pdf" },
+                 rodape: "Chegue com antecedência. Em caso de troca, comunique a equipe. Nosso serviço faz a diferença. Juntos por algo maior.",
+                 versiculo: "“Tudo o que fizerem, façam de todo o coração, como para o Senhor.” Colossenses 3:23" },
     "2027-01": { vinho: "#2b3a28", topo: ["#1a2418", "#586d4f"], ouro: "#e8b84a",
                  imagem: "cabecalho-janeiro-2027.jpg",
-                 pdf: "escala-vip-janeiro-2027.pdf", pdfNome: "Escala-Ministerio-VIP-Janeiro-2027.pdf" }
+                 rodape: "O voluntário que por algum motivo estiver impossibilitado de servir no dia em que for escalado deve providenciar alguém para substituição.",
+                 versiculo: "“Apesar disso, esta certeza eu tenho: viverei até ver a bondade do Senhor na terra.” Salmos 27:13" }
   },
 
   meses: {

@@ -67,3 +67,12 @@ No `escala.js`, em `meses`, crie o mês novo com a chave `"AAAA-MM"`:
 - **Minha escala:** a pessoa escolhe o nome e vê só os dias dela, com:
   - **Adicionar à agenda:** abre o Calendário do iPhone ou o app de agenda do Android, com lembrete 2 horas antes.
   - **Pedir troca:** motivo e quem topou cobrir. O pedido vai para a área do líder.
+
+## Área do líder (aprovação de trocas)
+
+Precisa do Supabase ligado (Parte 1 acima).
+
+1. No Supabase, vá em **Authentication → Users → Add user → Create new user**. Crie um usuário (e-mail e senha) para cada líder e marque **Auto Confirm User**. O e-mail precisa ser o mesmo que está no `supabase.sql`.
+2. No site, abra a aba **Área do líder** e entre com esse e-mail e senha.
+3. Quando alguém toca em **Solicitação de troca** ou **Avisar a liderança**, o pedido aparece aqui. Escolha quem vai cobrir e toque em **Aprovar** ou **Recusar**.
+4. Ao aprovar, a troca já vale na escala do site e aparecem dois botões para avisar, pelo WhatsApp, quem pediu a troca e quem vai cobrir.
