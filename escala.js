@@ -71,8 +71,19 @@ window.ESCALA = {
     "Chegue com antecedência, no horário de chegada que aparece na escala.",
     "Em caso de troca, comunique a equipe e a liderança com antecedência.",
     "Nosso serviço faz a diferença. Juntos por algo maior.",
-    "Tudo o que fizerem, façam de todo o coração, como para o Senhor. (Colossenses 3:23)"
+    "O voluntário que por algum motivo estiver impossibilitado de servir no dia em que for escalado deve providenciar alguém para substituição.",
+    "Tudo o que fizerem, façam de todo o coração, como para o Senhor. (Colossenses 3:23)",
+    "Apesar disso, esta certeza eu tenho: viverei até ver a bondade do Senhor na terra. (Salmos 27:13)"
   ],
+
+  // Tema de cada mês: cores, imagem do cabeçalho e PDF da escala completa.
+  temas: {
+    "2026-12": { vinho: "#4a0d12", topo: ["#2e0709", "#6b1118"], ouro: "#e8b84a",
+                 pdf: "escala-vip-dezembro-2026.pdf", pdfNome: "Escala-Ministerio-VIP-Dezembro-2026.pdf" },
+    "2027-01": { vinho: "#2b3a28", topo: ["#1a2418", "#586d4f"], ouro: "#e8b84a",
+                 imagem: "cabecalho-janeiro-2027.jpg",
+                 pdf: "escala-vip-janeiro-2027.pdf", pdfNome: "Escala-Ministerio-VIP-Janeiro-2027.pdf" }
+  },
 
   meses: {
     "2026-12": [
@@ -83,12 +94,37 @@ window.ESCALA = {
       { data: "2026-12-13", horario: "18:00", culto: "Culto da Família",       equipe: { recepcao1: "Samara", recepcao2: "Matheus", recepcao3: "Thaís da Silva", recepcao4: "Raissa", estacionamento: "Gustavo Nunes" } },
       { data: "2026-12-15", horario: "18:30", culto: "Culto de Fé & Milagres", equipe: { recepcao1: "Rick", recepcao2: "Matheus" } },
       { data: "2026-12-19", horario: "18:00", culto: "Mega Célula BC",         equipe: {}, semEscala: true, obs: "Sem escala de recepção neste dia." },
-      { data: "2026-12-20", horario: "18:00", culto: "Culto da Família",       equipe: { recepcao1: "Nathali", recepcao2: "Alice Arceno", recepcao3: "Júnior", recepcao4: "Samara", estacionamento: "Gabriel V" } },
+      { data: "2026-12-20", horario: "18:00", culto: "Espetáculo de Natal",       equipe: { recepcao1: "Nathali", recepcao2: "Alice Arceno", recepcao3: "Júnior", recepcao4: "Samara", estacionamento: "Gabriel V" } },
       { data: "2026-12-22", horario: "18:30", culto: "Culto de Fé & Milagres", equipe: { recepcao1: "Ana Paula", recepcao2: "Ana Claudia" } },
       { data: "2026-12-26", horario: "18:00", culto: "Arena Jovem",            equipe: { recepcao1: "Vitor Alves", recepcao2: "Luana" } },
       { data: "2026-12-27", horario: "18:00", culto: "Culto da Família",       equipe: { recepcao1: "Thaís da Silva", recepcao2: "Lucas da Silva", recepcao3: "João Arceno", recepcao4: "Julia Baptista", estacionamento: "Édson" } },
       { data: "2026-12-29", horario: "18:30", culto: "Culto de Fé & Milagres", equipe: { recepcao1: "Lary", recepcao2: "Lucas da Silva" } },
       { data: "2026-12-31", horario: "09:00", culto: "Culto de Ano Novo",      obs: "O culto começa às 10h.", equipe: { recepcao1: "Nathali", recepcao2: "Maria Letícia", recepcao3: "Gabriel V", recepcao4: "Julia Baptista", estacionamento: "Mario" } }
+    ],
+    "2027-01": [
+      { data: "2027-01-01", horario: "18:30", culto: "12 Dias para 12 Meses", equipe: {} },
+      { data: "2027-01-02", horario: "18:30", culto: "12 Dias para 12 Meses", equipe: {} },
+      { data: "2027-01-03", horario: "18:30", culto: "12 Dias para 12 Meses", equipe: {} },
+      { data: "2027-01-04", horario: "18:30", culto: "12 Dias para 12 Meses", equipe: {} },
+      { data: "2027-01-05", horario: "18:30", culto: "12 Dias para 12 Meses", equipe: {} },
+      { data: "2027-01-06", horario: "18:30", culto: "12 Dias para 12 Meses", equipe: {} },
+      { data: "2027-01-07", horario: "18:30", culto: "12 Dias para 12 Meses", equipe: {} },
+      { data: "2027-01-08", horario: "", culto: "Celebrações Proféticas em BC", equipe: {}, semEscala: true, obs: "Sem escala de recepção neste dia." },
+      { data: "2027-01-09", horario: "", culto: "Celebrações Proféticas em BC", equipe: {}, semEscala: true, obs: "Sem escala de recepção neste dia." },
+      { data: "2027-01-10", horario: "18:30", culto: "12 Dias para 12 Meses", equipe: {} },
+      { data: "2027-01-11", horario: "18:30", culto: "12 Dias para 12 Meses", equipe: {} },
+      { data: "2027-01-12", horario: "18:30", culto: "12 Dias para 12 Meses", equipe: {} },
+      { data: "2027-01-16", horario: "18:00", culto: "Arena Jovem", equipe: {} },
+      { data: "2027-01-17", horario: "09:00", culto: "Culto da Família – Manhã", equipe: {}, obs: "Culto às 10h." },
+      { data: "2027-01-17", horario: "18:30", culto: "Culto da Família – Noite", equipe: {}, obs: "Culto às 19h30." },
+      { data: "2027-01-19", horario: "18:30", culto: "Culto de Fé & Milagres", equipe: {} },
+      { data: "2027-01-23", horario: "18:00", culto: "Arena Jovem", equipe: {} },
+      { data: "2027-01-24", horario: "09:00", culto: "Culto da Família – Manhã", equipe: {}, obs: "Culto às 10h." },
+      { data: "2027-01-24", horario: "18:30", culto: "Culto da Família – Noite", equipe: {}, obs: "Culto às 19h30." },
+      { data: "2027-01-26", horario: "18:30", culto: "Culto de Fé & Milagres", equipe: {} },
+      { data: "2027-01-30", horario: "18:00", culto: "Arena Jovem", equipe: {} },
+      { data: "2027-01-31", horario: "09:00", culto: "Culto da Família – Manhã", equipe: {}, obs: "Culto às 10h." },
+      { data: "2027-01-31", horario: "18:30", culto: "Culto da Família – Noite", equipe: {}, obs: "Culto às 19h30." }
     ]
   }
 };
