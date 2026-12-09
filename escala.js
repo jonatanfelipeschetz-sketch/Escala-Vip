@@ -21,6 +21,8 @@ window.ESCALA = {
       // Opcional. Preencha com o líder do VIP para o WhatsApp de troca ir direto para ele. WhatsApp só com números: 55 + DDD + número, ex.: "5547999990000"
       { nome: "", whatsapp: "" }
     ],
+    // WhatsApp da liderança para o botão "Avisar a liderança" (55 + DDD + número, só números)
+    liderancaWhatsapp: "5547988698452",
     exemplo: false,
 
     funcoesObrigatorias: [],
