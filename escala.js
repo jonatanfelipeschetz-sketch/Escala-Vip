@@ -63,10 +63,44 @@ window.ESCALA = {
     }
   },
 
+  // WhatsApp de cada pessoa (55 + DDD + número). Usado no botão "Solicitação de troca".
+  contatos: {
+    "Alice Arceno": "5547999696178",
+    "Ana Claudia": "5547984470507",
+    "Ana Paula": "5547984679946",
+    "Júnior": "5547999535701",
+    "Édson": "5547996633611",
+    "Gabriel V": "5547992515783",
+    "Guilherme": "5547996727957",
+    "Gustavo Nunes": "5547996143896",
+    "João Arceno": "5547997714440",
+    "João Victor": "5547996222779",
+    "Julia Baptista": "5547992267355",
+    "Lary": "5547997736720",
+    "Luana": "5547997012656",
+    "Lucas da Silva": "5547996134909",
+    "Matheus": "5547997793865",
+    "Marcelo": "5547999419744",
+    "Marcos": "5547991591373",
+    "Maria Letícia": "5547996752153",
+    "Mario": "5547996570012",
+    "Nathali": "5547999907241",
+    "Núbia": "5547992530902",
+    "Pietra": "5547992898275",
+    "Rafa": "5547996756931",
+    "Raissa": "5547997955093",
+    "Rick": "5547988748783",
+    "Samara": "5547996214011",
+    "Samuel": "5547997442047",
+    "Sarah": "5547997303789",
+    "Thaís da Silva": "5547996989851",
+    "Vitor Alves": "5547996924960"
+  },
+
   equipe: [
-    "Alice Arceno", "Ana Claudia", "Ana Paula", "Édson", "Gabriel V", "Gustavo Nunes", "João Arceno",
-    "João Victor", "Julia Baptista", "Júnior", "Lary", "Luana", "Lucas da Silva", "Marcos", "Maria Letícia",
-    "Mario", "Matheus", "Nathali", "Raissa", "Rafa", "Rick", "Samara", "Samuel", "Sarah", "Thaís da Silva", "Vitor Alves"
+    "Alice Arceno", "Ana Claudia", "Ana Paula", "Édson", "Gabriel V", "Guilherme", "Gustavo Nunes", "João Arceno",
+    "João Victor", "Julia Baptista", "Júnior", "Lary", "Luana", "Lucas da Silva", "Marcelo", "Marcos", "Maria Letícia",
+    "Mario", "Matheus", "Nathali", "Núbia", "Pietra", "Raissa", "Rafa", "Rick", "Samara", "Samuel", "Sarah", "Thaís da Silva", "Vitor Alves"
   ],
 
   avisos: [

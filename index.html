@@ -277,7 +277,7 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
     <label class="fld">Alguém já topou cobrir? (opcional)<select id="trSug"></select></label>
     <div style="display:grid;gap:6px">
       <a class="btn main" id="trSolicitar" href="#" target="_blank" rel="noopener">Solicitação de troca</a>
-      <p class="muted" style="font-size:14px">Abre o WhatsApp para você escolher quem vai te cobrir.</p>
+      <p class="muted" id="trSolicitarInfo" style="font-size:14px">Abre o WhatsApp para você escolher quem vai te cobrir.</p>
     </div>
     <div style="display:grid;gap:6px">
       <a class="btn" id="trAvisar" href="#" target="_blank" rel="noopener">Avisar a liderança</a>
@@ -323,6 +323,11 @@ const ordena = (a, b) => (a.data + a.horario).localeCompare(b.data + b.horario);
 const rotulo = t => { const i = String(t).indexOf(': '); return i > 0 && i < 18 ? `<b>${esc(t.slice(0, i))}:</b> ${esc(t.slice(i + 2))}` : esc(t); };
 const OBRIG = (C.funcoesObrigatorias || []).filter(f => F[f]);
 const pessoasEquipe = () => [...new Set([...(D.equipe || []), ...todos.flatMap(c => Object.values(c.equipe))])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+// Telefones por nome (D.contatos). Ignora acento, maiúscula e pontuação ao procurar.
+const nChave = n => norm(n).replace(/[^a-z0-9]+/g, ' ').trim();
+const CTT = {}; Object.entries(D.contatos || {}).forEach(([n, t]) => { CTT[nChave(n)] = String(t).replace(/\D/g, ''); });
+const numPessoa = nome => (nome && CTT[nChave(nome)]) || '';
 
 /* ---------- Supabase (opcional) ---------- */
 const SBC = C.supabase || {};
@@ -530,7 +535,9 @@ function atualizaLinksTroca(){
     + (motivo ? ` Motivo: ${motivo}.` : '')
     + (sug ? ' Consegue me cobrir??' : ' Alguém consegue me cobrir??');
   const t2 = `Oi, tudo bem? Só para avisar, troquei a escala do dia ${dm(c)}` + (sug ? ` com ${sug}` : '') + '.';
-  $('#trSolicitar').href = zap(t1);
+  const n1 = numPessoa(sug);
+  $('#trSolicitar').href = zap(t1, n1);
+  $('#trSolicitarInfo').textContent = n1 ? `Abre o WhatsApp de ${sug} com a mensagem pronta.` : 'Abre o WhatsApp para você escolher quem vai te cobrir.';
   $('#trAvisar').href = zap(t2, C.liderancaWhatsapp);
 }
 function abrirTroca(c, f){
