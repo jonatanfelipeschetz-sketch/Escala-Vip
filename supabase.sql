@@ -75,3 +75,44 @@ grant select, insert          on public.trocas    to anon;
 grant select, insert, update  on public.trocas    to authenticated;
 grant select                  on public.lideres   to authenticated;
 grant execute on function public.eh_lider() to anon, authenticated;
+
+-- 6) Pedido de troca único por vaga (se a pessoa tocar nos dois botões, vale só 1 pedido)
+delete from public.trocas a using public.trocas b
+  where a.status = 'pendente' and b.status = 'pendente'
+    and a.culto_data = b.culto_data and a.culto_horario = b.culto_horario
+    and a.funcao = b.funcao and a.pessoa = b.pessoa and a.id > b.id;
+create unique index if not exists trocas_pendente_unica
+  on public.trocas (culto_data, culto_horario, funcao, pessoa) where status = 'pendente';
+
+-- 7) Disponibilidades (respostas do formulário de indisponibilidades) — só líderes enxergam
+create table if not exists public.disponibilidades (
+  nome_chave    text primary key,
+  nome          text not null,
+  equipe        text,
+  respondido_em timestamptz,
+  datas         date[] not null default '{}',
+  atualizado_em timestamptz not null default now()
+);
+alter table public.disponibilidades enable row level security;
+drop policy if exists "disp: lider tudo" on public.disponibilidades;
+create policy "disp: lider tudo" on public.disponibilidades for all to authenticated
+  using (public.eh_lider()) with check (public.eh_lider());
+grant select, insert, update, delete on public.disponibilidades to authenticated;
+
+-- 8) Escala publicada pela Simulação de escala (todos veem; só líderes gravam)
+create table if not exists public.escala_publicada (
+  culto_data    date not null,
+  culto_horario text not null default '',
+  funcao        text not null,
+  pessoa        text not null,
+  publicado_em  timestamptz not null default now(),
+  primary key (culto_data, culto_horario, funcao)
+);
+alter table public.escala_publicada enable row level security;
+drop policy if exists "pub: todos veem" on public.escala_publicada;
+drop policy if exists "pub: lider grava" on public.escala_publicada;
+create policy "pub: todos veem"  on public.escala_publicada for select to anon, authenticated using (true);
+create policy "pub: lider grava" on public.escala_publicada for all to authenticated
+  using (public.eh_lider()) with check (public.eh_lider());
+grant select on public.escala_publicada to anon, authenticated;
+grant insert, update, delete on public.escala_publicada to authenticated;
