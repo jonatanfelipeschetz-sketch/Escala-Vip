@@ -116,6 +116,8 @@ button.cel{cursor:pointer}button.cel:hover{border-color:var(--ink)}
 .cols ol,.avisos ul{margin:0;padding-left:1.3em}.cols li::marker{color:var(--muted);font-weight:700}.cols li{margin-bottom:6px}
 .avisos{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px}
 .avisos li{margin-bottom:14px;font-size:18px;letter-spacing:-.01em}
+.avisos .nota{display:block;margin-top:10px;padding:10px 14px;border-radius:12px;background:#e5484d;font-size:16px;font-weight:600;letter-spacing:0;color:#000}
+.avisos.solo{grid-template-columns:minmax(0,1fr)}
 .contato{padding:24px;border-radius:24px;background:var(--vinho);color:#fff}
 .contato p{margin-bottom:12px}.contato .muted{color:#a6a6a6}
 .contato .btn{border-color:#fff;color:#fff}.contato .btn.main{background:#fff;color:#000}
@@ -548,11 +550,12 @@ function renderFuncoes(){
 function renderAvisos(){
   const v = D.versiculoAvisos, vb = $('#versiculo');
   if (v && v.texto){ vb.innerHTML = `${esc(v.texto)}${v.ref ? `<small>(${esc(v.ref)})</small>` : ''}`; vb.hidden = false; } else vb.hidden = true;
-  $('#avisosLista').innerHTML = (D.avisos || []).map(a => `<li>${esc(a)}</li>`).join('');
+  const nota = D.notaTroca || 'Para trocar de dia, abra Minha escala e toque em Pedir troca.';
+  $('#avisosLista').innerHTML = (D.avisos || []).map((a, i) => `<li>${esc(a)}${i === 0 && nota ? `<span class="nota">${esc(nota)}</span>` : ''}</li>`).join('');
   const fone = n => n.length >= 12 ? `(${n.slice(2,4)}) ${n.slice(4, -4)}-${n.slice(-4)}` : n;
-  $('#contato').innerHTML = `<h3 style="margin-bottom:14px">${LID.length > 1 ? 'líderes' : 'liderança'}</h3>
-    ${LID.map(l => `<p><b style="font-size:20px">${esc(l.nome || '')}</b>${numDe(l) ? `<br><span class="muted">WhatsApp ${esc(fone(numDe(l)))}</span>` : ''}</p>`).join('')}
-    <p class="muted" style="font-size:15px">Para trocar de dia, abra Minha escala e toque em Pedir troca.</p>
+  $('#contato').hidden = !LID.length;
+  document.querySelector('.avisos').classList.toggle('solo', !LID.length);
+  $('#contato').innerHTML = `${LID.map(l => `<p><b style="font-size:20px">${esc(l.nome || '')}</b>${numDe(l) ? `<br><span class="muted">WhatsApp ${esc(fone(numDe(l)))}</span>` : ''}</p>`).join('')}
     <div style="display:flex;flex-wrap:wrap;gap:8px">${LID.filter(numDe).map(l => `<a class="btn main" href="${esc(zap(oi(l.nome) + ' Tenho uma dúvida sobre a escala.', numDe(l)))}" target="_blank" rel="noopener">Falar com ${esc(l.nome || 'líder')}</a>`).join('')}</div>`;
   $('#foot').textContent = [C.igreja, C.ministerio].filter(Boolean).join(', ');
 }
