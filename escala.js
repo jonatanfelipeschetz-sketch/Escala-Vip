@@ -121,14 +121,17 @@ window.ESCALA = {
     "Mario", "Matheus", "Nathali", "Núbia", "Pietra", "Raissa", "Rafa", "Rick", "Samara", "Samuel", "Sarah", "Thaís da Silva", "Vitor Alves"
   ],
 
-  avisos: [
-    "Chegue com antecedência, no horário de chegada que aparece na escala.",
-    "Em caso de troca, comunique a equipe e a liderança com antecedência.",
-    "Nosso serviço faz a diferença. Juntos por algo maior.",
-    "O voluntário que por algum motivo estiver impossibilitado de servir no dia em que for escalado deve providenciar alguém para substituição.",
-    "Tudo o que fizerem, façam de todo o coração, como para o Senhor. (Colossenses 3:23)",
-    "Apesar disso, esta certeza eu tenho: viverei até ver a bondade do Senhor na terra. (Salmos 27:13)"
+    avisos: [
+    "O voluntário que por algum motivo estiver impossibilitado de servir no dia em que for escalado deve providenciar alguém para substituição. Em caso de troca, comunique a liderança com antecedência através da plataforma.",
+    "EVITE ATRASOS. Chegue com antecedência, no horário de chegada que aparece na escala.",
+    "Obrigatório uso da CAMISA DO VOLUNTARIADO, CALÇA E SAPATO FECHADO.",
+    "Dúvidas entrar em contato com a liderança."
   ],
+
+  versiculoAvisos: {
+    texto: "“Tudo o que fizerem, façam de todo o coração, como para o Senhor.”",
+    ref: "Colossenses 3:23"
+  },
 
   // Tema de cada mês: cores, imagem do cabeçalho e PDF da escala completa.
   temas: {
