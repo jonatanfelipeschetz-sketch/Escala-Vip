@@ -76,3 +76,13 @@ Precisa do Supabase ligado (Parte 1 acima).
 2. No site, abra a aba **Área do líder** e entre com esse e-mail e senha.
 3. Quando alguém toca em **Solicitação de troca** ou **Avisar a liderança**, o pedido aparece aqui. Escolha quem vai cobrir e toque em **Aprovar** ou **Recusar**.
 4. Ao aprovar, a troca já vale na escala do site e aparecem dois botões para avisar, pelo WhatsApp, quem pediu a troca e quem vai cobrir.
+
+## Simulação de escala
+
+Na Área do líder, aba **Simulação de escala**: gera uma escala aleatória do mês aberto usando as respostas importadas em **Disponibilidades**.
+
+- Máximo de dias por pessoa (padrão 2), nunca em data indisponível e nunca em dois cultos no mesmo dia.
+- Domingo de manhã e à noite seguem as equipes definidas em `equipesDomingo` no `escala.js`.
+- Estacionamento só para quem está como "M" em `sexo` no `escala.js`. Confira essa lista.
+- **Publicar na escala principal** grava no Supabase e a escala passa a valer no site para todos. **Remover escala publicada** volta ao que está no `escala.js`.
+- Precisa rodar o `supabase.sql` atualizado (tabela `escala_publicada`).

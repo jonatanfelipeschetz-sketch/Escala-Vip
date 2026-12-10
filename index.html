@@ -164,6 +164,7 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
   .item{padding:16px}.logo{height:30px}
 }
 </style>
+<script src="supabase-config.js" onerror="this.remove()"></script>
 <script src="escala.js"></script>
 </head>
 <body>
@@ -346,7 +347,7 @@ const CTT = {}; Object.entries(D.contatos || {}).forEach(([n, t]) => { CTT[nChav
 const numPessoa = nome => (nome && CTT[nChave(nome)]) || '';
 
 /* ---------- Supabase (opcional) ---------- */
-const SBC = C.supabase || {};
+const SBC = (C.supabase && C.supabase.url) ? C.supabase : (window.SUPABASE_CONFIG || {});
 let sb = null;
 try { if (SBC.url && SBC.anonKey && window.supabase) sb = window.supabase.createClient(SBC.url, SBC.anonKey); } catch(e){ sb = null; }
 let sessao = null, lider = null, trocasLider = [], liderErro = '', ultimaAprovada = null;
