@@ -1,7 +1,6 @@
 -- =====================================================================
 -- ESCALA MINISTÉRIO VIP — banco de dados no Supabase
 -- Cole tudo isto em: Supabase → SQL Editor → New query → Run
--- Antes de rodar, troque os e-mails dos líderes do VIP lá embaixo.
 -- =====================================================================
 
 -- 1) Pedidos de troca
@@ -28,10 +27,9 @@ create table if not exists public.lideres (
   nome  text not null
 );
 
-insert into public.lideres (email, nome) values
-  ('jonatan.felipeschetz@gmail.com', 'Jonatan 1'),
-  ('jonatan.felipeschetz@icloud.com', 'Jonatan 2')
-on conflict (email) do update set nome = excluded.nome;
+-- Cadastre os líderes à parte, direto no SQL Editor (não guarde e-mails reais neste arquivo):
+--   insert into public.lideres (email, nome) values ('email@exemplo.com', 'Nome')
+--   on conflict (email) do update set nome = excluded.nome;
 
 -- 3) Função que responde "quem está logado é líder?"
 create or replace function public.eh_lider()
