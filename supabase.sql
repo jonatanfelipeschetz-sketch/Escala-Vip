@@ -29,8 +29,8 @@ create table if not exists public.lideres (
 );
 
 insert into public.lideres (email, nome) values
-  ('sabrina@exemplo.com', 'Líder 1'),   -- troque pelo e-mail real do líder 1
-  ('elisson@exemplo.com', 'Líder 2')    -- troque pelo e-mail real do líder 2
+  ('jonatan.felipeschetz@gmail.com', 'Jonatan 1'),
+  ('jonatan.felipeschetz@icloud.com', 'Jonatan 2')
 on conflict (email) do update set nome = excluded.nome;
 
 -- 3) Função que responde "quem está logado é líder?"
@@ -116,3 +116,14 @@ create policy "pub: lider grava" on public.escala_publicada for all to authentic
   using (public.eh_lider()) with check (public.eh_lider());
 grant select on public.escala_publicada to anon, authenticated;
 grant insert, update, delete on public.escala_publicada to authenticated;
+
+-- 9) Configurações (só líderes): guarda o link da planilha de respostas
+create table if not exists public.configuracoes (
+  chave text primary key,
+  valor text not null
+);
+alter table public.configuracoes enable row level security;
+drop policy if exists "cfg: lider tudo" on public.configuracoes;
+create policy "cfg: lider tudo" on public.configuracoes for all to authenticated
+  using (public.eh_lider()) with check (public.eh_lider());
+grant select, insert, update, delete on public.configuracoes to authenticated;

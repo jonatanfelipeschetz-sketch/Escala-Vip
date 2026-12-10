@@ -29,7 +29,7 @@ window.ESCALA = {
 
     // Supabase: cole aqui a Project URL e a chave anon/publishable (Supabase → Project Settings → API).
     // Enquanto estiver vazio, o site funciona sem banco (checklist salvo só no celular, troca pelo WhatsApp).
-    supabase: { url: "https://pbkvkswhrmjumlyexhhe.supabase.co", anonKey: "sb_publishable_NyU_7O2O-bu_NgImV09_tA_2GWSVa0_" }
+    supabase: { url: "", anonKey: "" }
   },
 
   // Texto da aba Funções (uma vez por função, na ordem que aparece no site)
@@ -95,6 +95,24 @@ window.ESCALA = {
     "Sarah": "5547997303789",
     "Thaís da Silva": "5547996989851",
     "Vitor Alves": "5547996924960"
+  },
+
+  // Nome da aba de respostas na planilha (usado quando o link não traz a aba).
+  abaRespostas: "Respostas ao formulário 1",
+
+  // Equipes que servem em cada culto de domingo (usado na Simulação de escala).
+  equipesDomingo: {
+    manha: ["RDA", "Rocha", "Escolhidos", "3:16"],
+    noite: ["Atos", "Fortis", "Revival", "Danilo & Mayara"]
+  },
+
+  // Sexo de cada pessoa: "M" ou "F". Só quem é "M" entra no Estacionamento. CONFIRA e ajuste.
+  sexo: {
+    "Alice Arceno": "F", "Ana Claudia": "F", "Ana Paula": "F", "Édson": "M", "Gabriel V": "M", "Guilherme": "M",
+    "Gustavo Nunes": "M", "João Arceno": "M", "João Victor": "M", "Julia Baptista": "F", "Júnior": "M", "Lary": "F",
+    "Luana": "F", "Lucas da Silva": "M", "Marcelo": "M", "Marcos": "M", "Maria Letícia": "F", "Mario": "M",
+    "Matheus": "M", "Nathali": "F", "Núbia": "F", "Pietra": "F", "Rafa": "M", "Raissa": "F", "Rick": "M",
+    "Samara": "F", "Samuel": "M", "Sarah": "F", "Thaís da Silva": "F", "Vitor Alves": "M"
   },
 
   equipe: [
