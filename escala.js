@@ -29,7 +29,7 @@ window.ESCALA = {
 
     // Supabase: cole aqui a Project URL e a chave anon/publishable (Supabase → Project Settings → API).
     // Enquanto estiver vazio, o site funciona sem banco (checklist salvo só no celular, troca pelo WhatsApp).
-    supabase: { url: "pbkvkswhrmjumlyexhhe", anonKey: "sb_publishable_NyU_7O2O-bu_NgImV09_tA_2GWSVa0_" }
+    supabase: { url: "https://pbkvkswhrmjumlyexhhe.supabase.co", anonKey: "sb_publishable_NyU_7O2O-bu_NgImV09_tA_2GWSVa0_" }
   },
 
   // Texto da aba Funções (uma vez por função, na ordem que aparece no site)
