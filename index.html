@@ -116,7 +116,7 @@ button.cel{cursor:pointer}button.cel:hover{border-color:var(--ink)}
 .cols ol,.avisos ul{margin:0;padding-left:1.3em}.cols li::marker{color:var(--muted);font-weight:700}.cols li{margin-bottom:6px}
 .avisos{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px}
 .avisos li{margin-bottom:14px;font-size:18px;letter-spacing:-.01em}
-.avisos .nota{display:block;margin-top:10px;padding:10px 14px;border-radius:12px;background:#e5484d;font-size:16px;font-weight:600;letter-spacing:0;color:#000}
+.avisos .nota{display:block;margin-top:10px;padding:12px 16px;border-radius:16px;background:var(--vinho);font-size:16px;font-weight:600;letter-spacing:0;color:#fff}
 .avisos.solo{grid-template-columns:minmax(0,1fr)}
 .contato{padding:24px;border-radius:24px;background:var(--vinho);color:#fff}
 .contato p{margin-bottom:12px}.contato .muted{color:#a6a6a6}
@@ -271,6 +271,20 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
 </main>
 
 <footer class="foot"><div class="wrap"><img src="logo-branca.png" alt="Sara"><span id="foot"></span></div></footer>
+
+<dialog id="dlgArte" aria-labelledby="arteT">
+  <div class="dh"><h3 id="arteT">arte do dia</h3><p id="arteS"></p></div>
+  <div class="db" style="display:grid;gap:12px;max-height:68vh;overflow:auto">
+    <img id="artePrev" alt="Arte do dia" style="width:100%;border-radius:12px;display:none">
+    <p class="muted" id="arteMsg">Montando a arte…</p>
+    <button class="btn main" id="arteZap" type="button" disabled>Compartilhar no WhatsApp</button>
+    <button class="btn" id="arteJpg" type="button" disabled>Salvar imagem (JPEG)</button>
+    <button class="btn" id="arteTxt" type="button">Copiar texto da mensagem</button>
+    <a class="btn" id="arteGrupo" href="#" target="_blank" rel="noopener" hidden>Abrir o grupo do ministério</a>
+    <p class="muted" id="arteInfo" style="font-size:14px"></p>
+  </div>
+  <div class="df"><span></span><button class="btn" id="arteFechar" type="button">Fechar</button></div>
+</dialog>
 
 <dialog id="dlgEsc" aria-labelledby="escT">
   <div class="dh"><h3 id="escT">escala completa</h3><p id="escS"></p></div>
@@ -457,6 +471,7 @@ function renderTopo(){
       <div class="live"><span class="dot"></span>${ehHoje ? 'Hoje tem culto' : 'Próximo culto'}</div>
       <h2>${esc(dataLonga(c))}</h2>
       <p class="sub">${esc(c.culto)}, ${esc(quando(c))}</p>
+      <button class="btn" data-arte="${esc(c.data)}|${esc(c.horario)}" type="button" style="margin-top:16px;border-color:#fff;color:#fff">Gerar arte do dia</button>
     </div>
     <div class="crew">${pilha(c)}</div>`;
 }
@@ -489,6 +504,7 @@ function renderCal(){
       <h3>${esc(dataLonga(c))}</h3>
       <p style="margin-top:8px"><b>${esc(c.culto)}</b>, ${esc(quando(c))}</p>
       ${c.obs ? `<p class="obs muted">${esc(c.obs)}</p>` : ''}
+      <button class="btn" data-arte="${esc(c.data)}|${esc(c.horario)}" type="button" style="margin-top:14px">Gerar arte do dia</button>
       ${Object.entries(c.orig).map(([f, p]) => `<p class="obs muted">${esc(c.equipe[f])} cobre ${esc(p)} como ${esc(fnome(f))}.</p>`).join('')}
     </div><div><div class="crew">${pilha(c)}</div></div>`).join('')
     : '<p class="muted">Nenhum culto neste mês.</p>';
@@ -725,6 +741,108 @@ $('#escPdf').addEventListener('click', () => { if (arqEsc) salvaArquivo(arqEsc.p
 $('#escJpg').addEventListener('click', () => { if (arqEsc) salvaArquivo(arqEsc.jpg, arqEsc.base + '.jpg', true); });
 $('#escFechar').addEventListener('click', () => { try { dlgEsc.close(); } catch(e){ dlgEsc.removeAttribute('open'); } });
 dlgEsc.addEventListener('click', e => { if (e.target === dlgEsc) dlgEsc.close(); });
+
+/* ---------- Arte do dia (JPEG quadrado) + compartilhar no WhatsApp ---------- */
+const TEXTO_GRUPO_PADRAO = `Bom dia, voluntário!
+
+Hoje temos culto e estamos com grandes expectativas para o que Deus irá fazer em nosso meio.
+
+Contamos com a colaboração de todos e que possamos servir com COMPROMISSO, EXCELÊNCIA E PAIXÃO.
+
+Se atentem aos horários, e em caso de imprevisto, comunique a equipe.
+
+Deus abençoe a todos.`;
+async function montaArteDia(c){
+  try { await document.fonts.ready; } catch(e){}
+  const T = (D.temas || {})[c.mes] || {};
+  const vinho = T.vinho || '#4a0d12', t0 = (T.topo && T.topo[0]) || '#2e0709', t2 = (T.topo && T.topo[1]) || '#6b1118', ouro = T.ouro || '#e8b84a';
+  const FF = getComputedStyle(document.body).fontFamily, W = 1080, H = 1080, P = 56;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const txt = (t, x, y, px, peso, cor, maxW, align = 'center', estilo = '') => {
+    let f = px; ctx.textAlign = align; ctx.fillStyle = cor; ctx.textBaseline = 'middle';
+    do { ctx.font = `${estilo} ${peso} ${f}px ${FF}`; f -= 1; } while (maxW && ctx.measureText(t).width > maxW && f > 12);
+    ctx.fillText(t, x, y);
+  };
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, t0); g.addColorStop(.4, vinho); g.addColorStop(1, t2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const logo = await carregaImg('logo-branca.png');
+  if (logo){ const lh = 72, lw = lh * logo.width / logo.height; ctx.drawImage(logo, P, 50, lw, lh); }
+  txt('ESCALA DO', W - P, 70, 28, 800, '#ffffff', 400, 'right');
+  txt('MINISTÉRIO VIP', W - P, 112, 46, 800, ouro, 520, 'right');
+  ctx.fillStyle = ouro + '99'; ctx.fillRect(P, 150, W - P * 2, 2);
+  txt(dataLonga(c).toUpperCase(), W / 2, 215, 60, 800, '#ffffff', W - P * 2);
+  txt(c.culto, W / 2, 282, 42, 800, ouro, W - P * 2);
+  txt(c.horario ? `Chegada às ${hLabel(c.horario)}` : 'Horário a definir', W / 2, 336, 32, 600, '#ffffffe6', W - P * 2);
+  if (c.obs) txt(c.obs, W / 2, 378, 24, 500, '#ffffffbf', W - P * 2, 'center', 'italic');
+  const A = mixHex(vinho, '#000000', .32);
+  const rec = Object.entries(c.equipe).filter(([f]) => f.startsWith('recepcao')).map(([, p]) => p);
+  const est = Object.entries(c.equipe).filter(([f]) => !f.startsWith('recepcao')).map(([, p]) => p);
+  const top = 420, area = 540;
+  const gold = (y, h) => { const gh = ctx.createLinearGradient(0, y, 0, y + h); gh.addColorStop(0, mixHex(ouro, '#ffffff', .35)); gh.addColorStop(1, mixHex(ouro, '#000000', .12)); return gh; };
+  if (c.semEscala || (!rec.length && !est.length)){
+    const h = 220, y = top + (area - h) / 2;
+    ctx.save(); rrect(P, y, W - P * 2, h, 28, ctx); ctx.clip(); ctx.fillStyle = c.semEscala ? gold(y, h) : A; ctx.fillRect(P, y, W - P * 2, h); ctx.restore();
+    ctx.strokeStyle = ouro; ctx.lineWidth = 3; rrect(P, y, W - P * 2, h, 28, ctx); ctx.stroke();
+    txt(c.semEscala ? c.culto : 'Equipe a definir', W / 2, y + h / 2, 52, 800, c.semEscala ? '#2a1705' : '#ffffff', W - P * 2 - 60);
+  } else {
+    const n = Math.max(rec.length, est.length, 1), lh = n <= 2 ? 92 : n === 3 ? 80 : 70, HEAD = 60, h = HEAD + n * lh + 56, y = top + (area - h) / 2;
+    const cards = est.length ? [['RECEPÇÃO', rec, P, 560], ['ESTACIONAMENTO', est, P + 560 + 24, W - P * 2 - 560 - 24]] : [['RECEPÇÃO', rec, P, W - P * 2]];
+    cards.forEach(([titulo, nomes, x, w]) => {
+      ctx.save(); rrect(x, y, w, h, 28, ctx); ctx.clip();
+      ctx.fillStyle = A; ctx.fillRect(x, y, w, h); ctx.fillStyle = gold(y, HEAD); ctx.fillRect(x, y, w, HEAD); ctx.restore();
+      txt(titulo, x + w / 2, y + HEAD / 2, 26, 800, '#2a1705', w - 24);
+      const y1 = y + HEAD + 28 + lh / 2;
+      nomes.forEach((nm, i) => txt(nm, x + w / 2, y1 + i * lh, lh * 0.62, 700, '#ffffff', w - 40));
+      ctx.strokeStyle = ouro; ctx.lineWidth = 3; rrect(x, y, w, h, 28, ctx); ctx.stroke();
+    });
+  }
+  const verso = T.versiculo || '';
+  if (verso){
+    ctx.font = `italic 500 24px ${FF}`;
+    const ls = quebra(ctx, verso, W - P * 2 - 40);
+    ls.slice(0, 2).forEach((l, i) => txt(l, W / 2, H - 70 + i * 32 - (Math.min(ls.length, 2) - 1) * 16, 24, 500, ouro, W - P * 2, 'center', 'italic'));
+  }
+  return cv;
+}
+const dlgArte = $('#dlgArte');
+let arteAtual = null, artePrevUrl = '';
+const textoGrupo = () => D.textoGrupo || TEXTO_GRUPO_PADRAO;
+async function abrirArte(c){
+  if (!c) return;
+  arteAtual = null;
+  $('#arteS').textContent = `${dataLonga(c)}, ${c.culto}.`;
+  $('#arteMsg').textContent = 'Montando a arte…'; $('#arteMsg').hidden = false; $('#artePrev').style.display = 'none';
+  $('#arteZap').disabled = true; $('#arteJpg').disabled = true; $('#arteInfo').textContent = '';
+  const gl = $('#arteGrupo'); gl.href = D.grupoWhatsapp || 'https://chat.whatsapp.com/F1hZexEWQPNEm3eTwG9CeN'; gl.hidden = false;
+  try { if (!dlgArte.open) dlgArte.showModal(); } catch(e){ dlgArte.setAttribute('open', ''); }
+  try {
+    const cv = await montaArteDia(c);
+    const jpg = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92));
+    arteAtual = {jpg, nome: `Escala-VIP-${c.data}${c.horario ? '-' + c.horario.replace(':', 'h') : ''}`};
+    if (artePrevUrl) URL.revokeObjectURL(artePrevUrl);
+    artePrevUrl = URL.createObjectURL(jpg); $('#artePrev').src = artePrevUrl; $('#artePrev').style.display = 'block';
+    $('#arteMsg').hidden = true; $('#arteZap').disabled = false; $('#arteJpg').disabled = false;
+  } catch(e){ $('#arteMsg').textContent = 'Não foi possível montar a arte agora. Tente de novo.'; }
+}
+async function compartilhaArte(){
+  if (!arteAtual) return;
+  const arq = new File([arteAtual.jpg], arteAtual.nome + '.jpg', {type: 'image/jpeg'});
+  try {
+    if (navigator.canShare && navigator.canShare({files: [arq]})){ await navigator.share({files: [arq], text: textoGrupo()}); return; }
+  } catch(e){ if (e && e.name === 'AbortError') return; }
+  await salvaArquivo(arteAtual.jpg, arteAtual.nome + '.jpg', false);
+  window.open('https://wa.me/?text=' + encodeURIComponent(textoGrupo()), '_blank');
+  $('#arteInfo').textContent = 'A imagem foi baixada e o WhatsApp abriu com o texto. Escolha o grupo e anexe a imagem.';
+}
+$('#arteZap').addEventListener('click', compartilhaArte);
+$('#arteJpg').addEventListener('click', () => { if (arteAtual) salvaArquivo(arteAtual.jpg, arteAtual.nome + '.jpg', true); });
+$('#arteTxt').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(textoGrupo()); $('#arteInfo').textContent = 'Texto copiado. É só colar na conversa.'; }
+  catch(e){ $('#arteInfo').textContent = 'Não consegui copiar. Segure o texto e copie manualmente.'; }
+});
+$('#arteFechar').addEventListener('click', () => { try { dlgArte.close(); } catch(e){ dlgArte.removeAttribute('open'); } });
+dlgArte.addEventListener('click', e => { if (e.target === dlgArte) dlgArte.close(); });
 
 /* ---------- Pedido de troca ---------- */
 const dlgT = $('#dlgTroca');
@@ -1136,6 +1254,8 @@ document.addEventListener('click', e => {
   if (ag){ const c = acha(ag.dataset.d, ag.dataset.h); if (c) abrirAgenda(c, ag.dataset.af); return; }
   const tr = t.closest('button[data-troca]');
   if (tr){ abrirTroca(acha(tr.dataset.d, tr.dataset.h), tr.dataset.tf); return; }
+  const art = t.closest('button[data-arte]');
+  if (art){ const [d, h] = art.dataset.arte.split('|'); abrirArte(todos.find(c => c.data === d && c.horario === (h || ''))); return; }
   const sbtn = t.closest('button[data-sub]'); if (sbtn){ subLider = sbtn.dataset.sub; renderLider(); return; }
   const vbtn = t.closest('button[data-vis]'); if (vbtn){ visDisp = vbtn.dataset.vis; renderLider(); return; }
   if (t.closest('button[data-importar]')){ importaRespostas(); return; }
