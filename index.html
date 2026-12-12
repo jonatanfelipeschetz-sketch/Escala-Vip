@@ -169,6 +169,7 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
 }
 </style>
 <script src="escala.js"></script>
+<script src="extra-meses.js" onerror="this.remove()"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
 </head>
@@ -645,7 +646,7 @@ async function montaImagem(){
     const gh = ctx.createLinearGradient(0, y0, 0, y0 + HEAD); gh.addColorStop(0, mixHex(ouro, '#ffffff', .35)); gh.addColorStop(1, mixHex(ouro, '#000000', .12));
     ctx.fillStyle = gh; ctx.fillRect(x0, y0, cw, HEAD);
     let cx = x0; const centros = larg.map(w => { const c = cx + w / 2; cx += w; return c; });
-    ['DATA', 'DIA DA SEMANA', 'RECEPÇÃO', 'ESTACIONAMENTO'].forEach((h, i) => txt(h, centros[i], y0 + HEAD / 2, 21 * k, 800, '#2a1705', larg[i] - 16));
+    ['DATA', 'DIA DA SEMANA', 'RECEPÇÃO', 'ESTACIONAMENTO'].forEach((h, i) => txt(h, centros[i], y0 + HEAD / 2, 21 * k, 800, (T.tinta || '#2a1705'), larg[i] - 16));
     let y = y0 + HEAD;
     col.forEach((c, i) => {
       const h = altura(c), cy = y + h / 2, d = pd(c.data);
@@ -665,7 +666,7 @@ async function montaImagem(){
         const bx = x0 + larg[0] + larg[1], bw = cw - larg[0] - larg[1];
         const gb = ctx.createLinearGradient(0, y, 0, y + h); gb.addColorStop(0, mixHex(ouro, '#ffffff', .3)); gb.addColorStop(1, mixHex(ouro, '#000000', .1));
         ctx.fillStyle = gb; ctx.fillRect(bx, y, bw, h - 1);
-        txt(c.culto, bx + bw / 2, cy, 30 * k, 800, '#2a1705', bw - 24);
+        txt(c.culto, bx + bw / 2, cy, 30 * k, 800, (T.tinta || '#2a1705'), bw - 24);
       } else {
         const rl = recep(c), lh = 36 * k, y1 = cy - (rl.length - 1) * lh / 2;
         rl.forEach((t, li) => txt(t, centros[2], y1 + li * lh, 27 * k, 700, '#ffffff', larg[2] - 16));
@@ -783,14 +784,14 @@ async function montaArteDia(c){
     const h = 220, y = top + (area - h) / 2;
     ctx.save(); rrect(P, y, W - P * 2, h, 28, ctx); ctx.clip(); ctx.fillStyle = c.semEscala ? gold(y, h) : A; ctx.fillRect(P, y, W - P * 2, h); ctx.restore();
     ctx.strokeStyle = ouro; ctx.lineWidth = 3; rrect(P, y, W - P * 2, h, 28, ctx); ctx.stroke();
-    txt(c.semEscala ? c.culto : 'Equipe a definir', W / 2, y + h / 2, 52, 800, c.semEscala ? '#2a1705' : '#ffffff', W - P * 2 - 60);
+    txt(c.semEscala ? c.culto : 'Equipe a definir', W / 2, y + h / 2, 52, 800, c.semEscala ? (T.tinta || '#2a1705') : '#ffffff', W - P * 2 - 60);
   } else {
     const n = Math.max(rec.length, est.length, 1), lh = n <= 2 ? 92 : n === 3 ? 80 : 70, HEAD = 60, h = HEAD + n * lh + 56, y = top + (area - h) / 2;
     const cards = est.length ? [['RECEPÇÃO', rec, P, 560], ['ESTACIONAMENTO', est, P + 560 + 24, W - P * 2 - 560 - 24]] : [['RECEPÇÃO', rec, P, W - P * 2]];
     cards.forEach(([titulo, nomes, x, w]) => {
       ctx.save(); rrect(x, y, w, h, 28, ctx); ctx.clip();
       ctx.fillStyle = A; ctx.fillRect(x, y, w, h); ctx.fillStyle = gold(y, HEAD); ctx.fillRect(x, y, w, HEAD); ctx.restore();
-      txt(titulo, x + w / 2, y + HEAD / 2, 26, 800, '#2a1705', w - 24);
+      txt(titulo, x + w / 2, y + HEAD / 2, 26, 800, (T.tinta || '#2a1705'), w - 24);
       const y1 = y + HEAD + 28 + lh / 2;
       nomes.forEach((nm, i) => txt(nm, x + w / 2, y1 + i * lh, lh * 0.62, 700, '#ffffff', w - 40));
       ctx.strokeStyle = ouro; ctx.lineWidth = 3; rrect(x, y, w, h, 28, ctx); ctx.stroke();
@@ -1301,6 +1302,9 @@ function aplicaTema(){
   r.setProperty('--top0', (T.topo && T.topo[0]) || '#2e0709');
   r.setProperty('--top2', (T.topo && T.topo[1]) || '#6b1118');
   r.setProperty('--silver', T.ouro || '#e8b84a');
+  const topEl = document.querySelector('.top');
+  if (T.fundo){ topEl.style.backgroundImage = `linear-gradient(180deg, ${(T.topo && T.topo[0]) || '#0b1d6e'}d9, ${(T.topo && T.topo[0]) || '#0b1d6e'}73 55%, ${(T.topo && T.topo[1]) || '#2351e7'}8c), url("${T.fundo}")`; topEl.style.backgroundSize = 'cover'; topEl.style.backgroundPosition = 'top center'; }
+  else { topEl.style.backgroundImage = ''; topEl.style.backgroundSize = ''; topEl.style.backgroundPosition = ''; }
   const im = $('#topimg');
   if (T.imagem){ im.style.backgroundImage = `url("${T.imagem}")`; im.hidden = false; } else { im.hidden = true; im.style.backgroundImage = ''; }
   $('#pdfBtn').hidden = !doMes().length;
