@@ -1125,8 +1125,8 @@ function simulaEscala(cfg){
   const ok = (p, s, st) => {
     const x = cultos[s.ci], data = x.c.data;
     if (p.indisp.has(data) || st.cont.get(p.k) >= cfg.max || st.datas.get(p.k).has(data)) return false;
-    if (x.turno === 'manha' && !manha.has(p.equipe)) return false;
-    if (x.turno === 'noite' && !noite.has(p.equipe)) return false;
+    if (x.turno === 'manha' && p.equipe && !manha.has(p.equipe)) return false;
+    if (x.turno === 'noite' && p.equipe && !noite.has(p.equipe)) return false;
     if (s.f === 'estacionamento' && p.sexo !== 'M') return false;
     return true;
   };
@@ -1155,7 +1155,7 @@ function simulaEscala(cfg){
     semEscala: pessoas.filter(p => !cont.get(p.k)).map(p => p.nome),
     com1: pessoas.filter(p => cont.get(p.k) === 1).length, com2: pessoas.filter(p => cont.get(p.k) >= 2).length,
     semSexo: pessoas.filter(p => !p.sexo).map(p => p.nome), semResposta,
-    foraRegra: pessoas.filter(p => !manha.has(p.equipe) && !noite.has(p.equipe)).map(p => p.nome)};
+    foraRegra: pessoas.filter(p => p.equipe && !manha.has(p.equipe) && !noite.has(p.equipe)).map(p => p.nome)};
 }
 const primeiroNome = n => String(n).trim().split(/\s+/)[0];
 function nomeCurtoFn(nomes){
@@ -1180,7 +1180,7 @@ function simHtml(){
       <li>Mês: <b>${esc(nomeMes)}</b> (troque o mês lá em cima).</li>
       <li>Máximo de <b>${simCfg.max} dia${simCfg.max > 1 ? 's' : ''}</b> por pessoa, e nunca dois cultos no mesmo dia.</li>
       <li>Ninguém é escalado em uma data em que marcou indisponibilidade no formulário.</li>
-      <li><b>Quem não respondeu a disponibilidade conta como disponível o mês todo.</b> Como não tem equipe cadastrada, essa pessoa não entra nos domingos de manhã e à noite.</li>
+      <li><b>Quem não respondeu a disponibilidade conta como disponível o mês todo.</b> Sem equipe cadastrada, ela pode servir em qualquer culto, inclusive nos domingos de manhã e à noite.</li>
       <li>Domingo de manhã: só equipes ${esc(lista(eqD.manha))}. São ${simCfg.manha} na Recepção e ${simCfg.est} no Estacionamento.</li>
       <li>Domingo à noite: só equipes ${esc(lista(eqD.noite))}.</li>
       <li>Estacionamento: só homens.</li>
@@ -1204,7 +1204,7 @@ function simHtml(){
       ${r.total - r.cheias ? `<p class="muted" style="margin-bottom:6px">Ficaram ${r.total - r.cheias} vagas abertas: faltou gente disponível dentro das regras.</p>` : ''}
       ${r.semEscala.length ? `<p class="muted" style="margin-bottom:6px">Sem escala nesta simulação: ${r.semEscala.map(n => esc(curto(n))).join(', ')}.</p>` : ''}
       ${r.semResposta.length ? `<p class="muted" style="margin-bottom:6px">Sem resposta (contam como disponíveis o mês todo): ${r.semResposta.map(n => esc(curto(n))).join(', ')}.</p>` : ''}
-      ${r.foraRegra.length ? `<p class="muted" style="margin-bottom:6px">Sem equipe do domingo (não entram nos cultos de manhã/noite): ${r.foraRegra.map(n => esc(curto(n))).join(', ')}.</p>` : ''}
+      ${r.foraRegra.length ? `<p class="muted" style="margin-bottom:6px">Equipe fora das regras de domingo (não entram nos domingos de manhã e à noite): ${r.foraRegra.map(n => esc(curto(n))).join(', ')}.</p>` : ''}
       ${r.semSexo.length ? `<p class="muted" style="margin-bottom:6px">Sexo não cadastrado (não entram no estacionamento): ${r.semSexo.map(n => esc(curto(n))).join(', ')}.</p>` : ''}
       <div class="lst" style="margin:18px 0">${lin}</div>
       <button class="btn main" data-publicar="1" type="button">Publicar na escala principal</button>`;
