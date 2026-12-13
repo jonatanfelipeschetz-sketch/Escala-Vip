@@ -359,10 +359,13 @@ const oi = nome => `Oi${nome ? ', ' + nome : ''}!`;
 const ordena = (a, b) => (a.data + a.horario).localeCompare(b.data + b.horario);
 const rotulo = t => { const i = String(t).indexOf(': '); return i > 0 && i < 18 ? `<b>${esc(t.slice(0, i))}:</b> ${esc(t.slice(i + 2))}` : esc(t); };
 const OBRIG = (C.funcoesObrigatorias || []).filter(f => F[f]);
-const pessoasEquipe = () => [...new Set([...(D.equipe || []), ...todos.flatMap(c => Object.values(c.equipe))])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+const pessoasEquipe = () => [...new Set([...(D.equipe || []), ...todos.flatMap(c => Object.values(c.equipe))])].filter(n => !removido(n)).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
 // Telefones por nome (D.contatos). Ignora acento, maiúscula e pontuação ao procurar.
 const nChave = n => norm(n).replace(/[^a-z0-9]+/g, ' ').trim();
+// Ex-integrantes: somem da equipe, das disponibilidades e da simulação. Para remover mais alguém, inclua em "removidos" no escala.js.
+const REM = new Set([...(D.removidos || []), 'Guilherme'].map(nChave));
+const removido = n => REM.has(nChave(n));
 const CTT = {}; Object.entries(D.contatos || {}).forEach(([n, t]) => { CTT[nChave(n)] = String(t).replace(/\D/g, ''); });
 const numPessoa = nome => (nome && CTT[nChave(nome)]) || '';
 
@@ -911,7 +914,7 @@ async function carregaLider(){
   const cf = await sb.from('configuracoes').select('chave,valor').eq('chave', 'planilha_respostas');
   planilhaLink = (!cf.error && (cf.data || [])[0] && cf.data[0].valor) || planilhaLink;
   dispErro = dd.error ? 'A tabela de disponibilidades ainda não existe no Supabase. Rode o supabase.sql atualizado (veja o README).' : '';
-  dispRows = dd.error ? [] : (dd.data || []);
+  dispRows = dd.error ? [] : (dd.data || []).filter(r => !removido(r.nome));
 }
 const dataTr = t => { const d = pd(t.culto_data); return `${CURTO[d.getDay()]} ${d.getDate()}/${String(d.getMonth() + 1).padStart(2, '0')}`; };
 function renderLider(){
@@ -1001,7 +1004,7 @@ function interpretaRespostas(rows){
     return parc.length === 1 ? parc[0] : nome.trim();
   };
   const respostas = rows.slice(1).map(r => ({ts: parseTs(r[iTs]) || new Date(0), nome: String(r[iNome] || '').trim(), equipe: iEq >= 0 ? String(r[iEq] || '').trim() : '',
-    datas: iDatas.flatMap(i => [...String(r[i] || '').matchAll(/(\d{1,2})[.\/-](\d{1,2})/g)].map(m => [m[1], m[2]]))})).filter(r => r.nome).sort((a, b) => a.ts - b.ts);
+    datas: iDatas.flatMap(i => [...String(r[i] || '').matchAll(/(\d{1,2})[.\/-](\d{1,2})/g)].map(m => [m[1], m[2]]))})).filter(r => r.nome && !removido(r.nome)).sort((a, b) => a.ts - b.ts);
   const pessoas = new Map();
   respostas.forEach(r => {
     const nome = casa(r.nome), k = nChave(nome);
