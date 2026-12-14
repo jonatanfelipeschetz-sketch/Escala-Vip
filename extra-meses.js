@@ -7,6 +7,19 @@
   const E = window.ESCALA; if (!E) return;
   E.temas = E.temas || {}; E.meses = E.meses || {};
 
+  // Dezembro/26 — 20/12 passa a ter 2 cultos (18h e 20h), chegada 1h antes.
+  // O culto das 20h tem 1 vaga "a definir": ela aparece como pendência na Área do Líder (aba Trocas).
+  (function(){
+    const dez = E.meses["2026-12"]; if (!dez) return;
+    const c18 = dez.find(c => c.data === "2026-12-20" && c.horario === "18:00");
+    if (c18){ c18.horario = "17:00"; c18.culto = "Espetáculo de Natal – 18h"; c18.obs = "Culto às 18h."; }
+    if (!dez.some(c => c.data === "2026-12-20" && c.horario === "19:00")){
+      dez.push({ data: "2026-12-20", horario: "19:00", culto: "Espetáculo de Natal – 20h", obs: "Culto às 20h.",
+        equipe: { recepcao1: "Samara", recepcao2: "Maria Letícia", recepcao3: "Nathali", estacionamento: "Gabriel V" },
+        vagas: ["recepcao4"] });
+    }
+  })();
+
   // Fevereiro/27 — paleta: azul #2351e7, vermelho #e53338, cinza #dddddd
   E.temas["2027-02"] = {
     vinho: "#1d3fb8", topo: ["#0b1d6e", "#2351e7"], ouro: "#dddddd", tinta: "#0e1f66",
