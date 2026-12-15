@@ -812,20 +812,79 @@ async function montaArteDia(c){
   }
   return cv;
 }
+async function montaArteMulti(cultos){
+  try { await document.fonts.ready; } catch(e){}
+  const c0 = cultos[0], T = (D.temas || {})[c0.mes] || {};
+  const vinho = T.vinho || '#4a0d12', t0 = (T.topo && T.topo[0]) || '#2e0709', t2 = (T.topo && T.topo[1]) || '#6b1118', ouro = T.ouro || '#e8b84a', tinta = T.tinta || '#2a1705';
+  const FF = getComputedStyle(document.body).fontFamily, W = 1080, H = 1080, P = 56;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const txt = (t, x, y, px, peso, cor, maxW, align = 'center', estilo = '') => {
+    let f = px; ctx.textAlign = align; ctx.fillStyle = cor; ctx.textBaseline = 'middle';
+    do { ctx.font = `${estilo} ${peso} ${f}px ${FF}`; f -= 1; } while (maxW && ctx.measureText(t).width > maxW && f > 12);
+    ctx.fillText(t, x, y);
+  };
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, t0); g.addColorStop(.4, vinho); g.addColorStop(1, t2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const logo = await carregaImg('logo-branca.png');
+  if (logo){ const lh = 64, lw = lh * logo.width / logo.height; ctx.drawImage(logo, P, 40, lw, lh); }
+  txt('ESCALA DO', W - P, 58, 26, 800, '#ffffff', 400, 'right');
+  txt('MINISTÉRIO VIP', W - P, 98, 42, 800, ouro, 520, 'right');
+  ctx.fillStyle = ouro + '99'; ctx.fillRect(P, 130, W - P * 2, 2);
+  txt(dataLonga(c0).toUpperCase(), W / 2, 178, 54, 800, '#ffffff', W - P * 2);
+  const A = mixHex(vinho, '#000000', .32), n = cultos.length, top = 222, bottom = 986, gap = 22;
+  const secH = (bottom - top - gap * (n - 1)) / n, HEAD = n > 2 ? 38 : 46, LINE = n > 2 ? 44 : 56;
+  const gold = (y, h) => { const gh = ctx.createLinearGradient(0, y, 0, y + h); gh.addColorStop(0, mixHex(ouro, '#ffffff', .35)); gh.addColorStop(1, mixHex(ouro, '#000000', .12)); return gh; };
+  cultos.forEach((c, i) => {
+    const y0 = top + i * (secH + gap), ev = equipeView(c);
+    const rec = Object.entries(ev).filter(([f]) => f.startsWith('recepcao')).map(([, p]) => p);
+    const est = Object.entries(ev).filter(([f]) => !f.startsWith('recepcao')).map(([, p]) => p);
+    txt(c.culto, P, y0 + LINE / 2, n > 2 ? 28 : 34, 800, ouro, 600, 'left');
+    txt(c.horario ? `Chegada às ${hLabel(c.horario)}` : 'Horário a definir', W - P, y0 + LINE / 2, n > 2 ? 24 : 28, 600, '#ffffffe6', 360, 'right');
+    const cy = y0 + LINE, ch = secH - LINE;
+    if (c.semEscala || (!rec.length && !est.length)){
+      ctx.save(); rrect(P, cy, W - P * 2, ch, 24, ctx); ctx.clip(); ctx.fillStyle = c.semEscala ? gold(cy, ch) : A; ctx.fillRect(P, cy, W - P * 2, ch); ctx.restore();
+      ctx.strokeStyle = ouro; ctx.lineWidth = 3; rrect(P, cy, W - P * 2, ch, 24, ctx); ctx.stroke();
+      txt(c.semEscala ? c.culto : 'Equipe a definir', W / 2, cy + ch / 2, 40, 800, c.semEscala ? tinta : '#ffffff', W - P * 2 - 60);
+      return;
+    }
+    const cards = est.length ? [['RECEPÇÃO', rec, P, 600], ['ESTACIONAMENTO', est, P + 600 + 24, W - P * 2 - 600 - 24]] : [['RECEPÇÃO', rec, P, W - P * 2]];
+    cards.forEach(([titulo, nomes, x, w]) => {
+      ctx.save(); rrect(x, cy, w, ch, 24, ctx); ctx.clip();
+      ctx.fillStyle = A; ctx.fillRect(x, cy, w, ch); ctx.fillStyle = gold(cy, HEAD); ctx.fillRect(x, cy, w, HEAD); ctx.restore();
+      txt(titulo, x + w / 2, cy + HEAD / 2, n > 2 ? 20 : 23, 800, tinta, w - 24);
+      const dois = nomes.length > 2, linhas = dois ? Math.ceil(nomes.length / 2) : nomes.length, bodyH = ch - HEAD;
+      const lh = Math.min(64, bodyH / Math.max(linhas, 1)), y1 = cy + HEAD + (bodyH - lh * linhas) / 2 + lh / 2;
+      nomes.forEach((nm, k) => {
+        if (dois){ const col = k % 2, row = Math.floor(k / 2); txt(nm, x + w * (col ? .75 : .25), y1 + row * lh, lh * 0.56, 700, '#ffffff', w / 2 - 22); }
+        else txt(nm, x + w / 2, y1 + k * lh, lh * 0.6, 700, '#ffffff', w - 36);
+      });
+      ctx.strokeStyle = ouro; ctx.lineWidth = 3; rrect(x, cy, w, ch, 24, ctx); ctx.stroke();
+    });
+  });
+  const verso = T.versiculo || '';
+  if (verso){
+    ctx.font = `italic 500 22px ${FF}`;
+    const ls = quebra(ctx, verso, W - P * 2 - 40).slice(0, 2);
+    ls.forEach((l, k) => txt(l, W / 2, H - 46 + k * 28 - (ls.length - 1) * 14, 22, 500, ouro, W - P * 2, 'center', 'italic'));
+  }
+  return cv;
+}
 const dlgArte = $('#dlgArte');
 let arteAtual = null, artePrevUrl = '';
 const textoGrupo = () => D.textoGrupo || TEXTO_GRUPO_PADRAO;
 async function abrirArte(c){
   if (!c) return;
   arteAtual = null;
-  $('#arteS').textContent = `${dataLonga(c)}, ${c.culto}.`;
+  const grupo = todos.filter(x => x.data === c.data), multi = grupo.length > 1;
+  $('#arteS').textContent = multi ? `${dataLonga(c)}, ${grupo.length} cultos.` : `${dataLonga(c)}, ${c.culto}.`;
   $('#arteMsg').textContent = 'Montando a arte…'; $('#arteMsg').hidden = false; $('#artePrev').style.display = 'none';
   $('#arteZap').disabled = true; $('#arteJpg').disabled = true; $('#arteInfo').textContent = 'Ao compartilhar, escolha o WhatsApp e depois o grupo do ministério. A imagem e o texto já vão prontos.';
   try { if (!dlgArte.open) dlgArte.showModal(); } catch(e){ dlgArte.setAttribute('open', ''); }
   try {
-    const cv = await montaArteDia(c);
+    const cv = multi ? await montaArteMulti(grupo) : await montaArteDia(c);
     const jpg = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92));
-    arteAtual = {jpg, nome: `Escala-VIP-${c.data}${c.horario ? '-' + c.horario.replace(':', 'h') : ''}`};
+    arteAtual = {jpg, nome: `Escala-VIP-${c.data}${!multi && c.horario ? '-' + c.horario.replace(':', 'h') : ''}`};
     if (artePrevUrl) URL.revokeObjectURL(artePrevUrl);
     artePrevUrl = URL.createObjectURL(jpg); $('#artePrev').src = artePrevUrl; $('#artePrev').style.display = 'block';
     $('#arteMsg').hidden = true; $('#arteZap').disabled = false; $('#arteJpg').disabled = false;
