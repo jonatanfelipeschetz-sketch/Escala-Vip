@@ -98,6 +98,12 @@ button.cel{cursor:pointer}button.cel:hover{border-color:var(--ink)}
 .culto .obs{margin:-4px 0 12px;font-size:15px}
 .culto .crew{justify-content:flex-start}
 .empty{padding:28px 0;color:var(--muted)}
+.nv-mes button{border-color:var(--line);color:var(--ink)}
+.nv-data{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
+.nv{display:flex;gap:16px;align-items:center;padding:12px 20px;border-radius:18px;background:var(--soft)}
+.nv .n{flex:0 0 44px;font-size:32px;font-weight:700;letter-spacing:-.05em}
+.nv b{flex:1;overflow-wrap:anywhere}
+.nv.hoje{background:var(--silver);color:#000}
 
 .pick{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
 .pick select{min-width:240px}
@@ -208,6 +214,7 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
     <a href="#minha">Minha escala</a>
     <a href="#funcoes">Funções</a>
     <a href="#avisos">Avisos</a>
+    <a href="#aniversarios">Aniversariantes</a>
     <a href="#oracao">Relógio de Oração</a>
     <a href="#servir">Servir no próximo mês</a>
     <a href="#lider">Área do líder</a>
@@ -254,6 +261,31 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
         <aside class="contato" id="contato"></aside>
       </div>
       <blockquote class="verso" id="versiculo" hidden></blockquote>
+    </section>
+
+    <section id="v-aniversarios" hidden>
+      <div class="head">
+        <h2>aniversariantes</h2>
+        <div class="mes nv-mes" aria-label="Mês dos aniversários">
+          <button id="nvPrev" type="button" aria-label="Mês anterior">‹</button>
+          <b id="nvMes" aria-live="polite"></b>
+          <button id="nvNext" type="button" aria-label="Próximo mês">›</button>
+        </div>
+      </div>
+      <button class="btn main" id="nvGerar" type="button" style="margin-bottom:20px" disabled>Gerar imagem para compartilhar</button>
+      <div class="lst" id="nvLista" style="max-width:640px"></div>
+      <p class="msg" id="nvAviso"></p>
+      <form id="nvForm" style="max-width:640px" hidden>
+        <h3 class="sec">adicionar aniversário</h3>
+        <label class="fld">Nome<input id="nvNome" type="text" maxlength="60" list="nvNomes" autocomplete="off" required></label>
+        <datalist id="nvNomes"></datalist>
+        <div class="nv-data">
+          <label class="fld">Dia<select id="nvDia" required></select></label>
+          <label class="fld">Mês<select id="nvMesForm" required></select></label>
+        </div>
+        <button class="btn main" id="nvSalvar" type="submit" style="margin-top:12px">Adicionar aniversário</button>
+        <p class="msg" id="nvMsg" aria-live="polite"></p>
+      </form>
     </section>
 
     <section id="v-lider" hidden>
@@ -316,6 +348,19 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
     <p class="muted" id="orInfo" style="font-size:14px">Ao compartilhar, escolha o WhatsApp e depois o grupo. A imagem e o texto já vão prontos.</p>
   </div>
   <div class="df"><span></span><button class="btn" id="orFechar" type="button">Fechar</button></div>
+</dialog>
+
+<dialog id="dlgNiver" aria-labelledby="nvT">
+  <div class="dh"><h3 id="nvT">aniversariantes</h3><p id="nvS"></p></div>
+  <div class="db" style="display:grid;gap:12px;max-height:68vh;overflow:auto">
+    <img id="nvImg" alt="Imagem dos aniversariantes do mês" style="width:100%;border-radius:12px;display:none">
+    <p class="muted" id="nvGMsg">Montando a imagem…</p>
+    <button class="btn main" id="nvZap" type="button" disabled>Compartilhar no WhatsApp</button>
+    <button class="btn" id="nvJpg" type="button" disabled>Salvar imagem (JPEG)</button>
+    <button class="btn" id="nvTxt" type="button">Copiar texto da mensagem</button>
+    <p class="muted" id="nvInfo" style="font-size:14px"></p>
+  </div>
+  <div class="df"><span></span><button class="btn" id="nvFechar" type="button">Fechar</button></div>
 </dialog>
 
 <dialog id="dlgEsc" aria-labelledby="escT">
@@ -1076,6 +1121,146 @@ $('#orFechar').addEventListener('click', () => { try { dlgOr.close(); } catch(e)
 dlgOr.addEventListener('click', e => { if (e.target === dlgOr) dlgOr.close(); });
 $('#orEnviar').addEventListener('click', publicaPedido);
 
+/* ---------- Aniversariantes do mês (todos veem; só líderes cadastram) ---------- */
+let nivers = [], nvSel = hoje.getMonth() + 1, nvEstado = 'carregando';
+const nvDois = n => String(n).padStart(2, '0');
+const nvDoMes = () => nivers.filter(p => p.mes === nvSel).sort((a, b) => a.dia - b.dia || a.nome.localeCompare(b.nome, 'pt-BR'));
+const nvHoje = p => p.mes === hoje.getMonth() + 1 && p.dia === hoje.getDate();
+function renderNivers(){
+  const lista = nvDoMes(), podeEditar = !!(sb && lider);
+  $('#nvMes').textContent = MESES[nvSel - 1];
+  $('#nvForm').hidden = !podeEditar;
+  $('#nvGerar').disabled = !lista.length;
+  $('#nvNomes').innerHTML = pessoasEquipe().map(n => `<option value="${esc(n)}"></option>`).join('');
+  $('#nvAviso').textContent = !sb ? '' : podeEditar ? '' : 'Só os líderes adicionam aniversários. Se você é líder, entre na Área do líder.';
+  const vazio = !sb ? 'Os aniversariantes ainda não estão ativos. Falta ligar o Supabase (veja o README).'
+    : nvEstado === 'carregando' ? 'Carregando…'
+    : nvEstado === 'erro' ? 'Não foi possível carregar os aniversariantes. Tente de novo em instantes.'
+    : `Nenhum aniversário cadastrado em ${MESES[nvSel - 1]}.`;
+  $('#nvLista').innerHTML = lista.length ? lista.map(p => `<div class="nv${nvHoje(p) ? ' hoje' : ''}">
+      <span class="n">${nvDois(p.dia)}</span><b>${esc(p.nome)}${nvHoje(p) ? ' 🎉 é hoje!' : ''}</b>
+      ${podeEditar ? `<button class="btn" type="button" data-delniver="${esc(p.id)}" aria-label="Apagar ${esc(p.nome)}" style="min-height:36px;padding:0 12px;font-size:13px;color:inherit;border-color:currentColor">Apagar</button>` : ''}
+    </div>`).join('') : `<p class="muted">${vazio}</p>`;
+}
+async function carregaNivers(){
+  if (!sb){ renderNivers(); return; }
+  const r = await sb.from('aniversariantes').select('id,nome,dia,mes');
+  nvEstado = r.error ? 'erro' : 'ok';
+  if (!r.error) nivers = r.data || [];
+  renderNivers();
+}
+function nvAjustaDias(){
+  const m = Number($('#nvMesForm').value), atual = Number($('#nvDia').value);
+  const total = new Date(2028, m, 0).getDate(); // ano bissexto: permite 29/02
+  $('#nvDia').innerHTML = '<option value="">Dia</option>' + Array.from({length: total}, (_, i) => `<option value="${i + 1}"${i + 1 === atual ? ' selected' : ''}>${i + 1}</option>`).join('');
+}
+function nvMudaMes(passo){
+  nvSel = (nvSel - 1 + passo + 12) % 12 + 1;
+  $('#nvMesForm').value = nvSel; nvAjustaDias(); $('#nvMsg').textContent = ''; renderNivers();
+}
+async function salvaNiver(e){
+  e.preventDefault();
+  if (!sb || !lider) return;
+  const msg = $('#nvMsg'), nome = $('#nvNome').value.trim().replace(/\s+/g, ' '), dia = Number($('#nvDia').value), m = Number($('#nvMesForm').value);
+  if (!nome || !dia){ msg.textContent = 'Preencha o nome e o dia.'; return; }
+  $('#nvSalvar').disabled = true; msg.textContent = 'Salvando…';
+  const r = await sb.from('aniversariantes').insert({nome, dia, mes: m});
+  $('#nvSalvar').disabled = false;
+  if (r.error){ msg.textContent = r.error.code === '23505' ? `${nome} já está cadastrado. Para corrigir a data, apague e adicione de novo.` : 'Não foi possível salvar. Confira se você está logado como líder.'; return; }
+  nvSel = m; $('#nvNome').value = ''; $('#nvDia').value = '';
+  msg.textContent = `${nome} adicionado em ${nvDois(dia)}/${nvDois(m)}.`;
+  await carregaNivers();
+}
+async function apagaNiver(id){
+  const p = nivers.find(x => String(x.id) === id);
+  if (!sb || !lider || !p || !confirm(`Apagar o aniversário de ${p.nome}?`)) return;
+  const r = await sb.from('aniversariantes').delete().eq('id', p.id);
+  $('#nvMsg').textContent = r.error ? 'Não foi possível apagar. Tente de novo.' : `${p.nome} removido.`;
+  await carregaNivers();
+}
+const textoNivers = () => `🎉 *Aniversariantes de ${MESES[nvSel - 1]}*\n\n` + nvDoMes().map(p => `🎂 ${nvDois(p.dia)}/${nvDois(p.mes)} - ${p.nome}`).join('\n') + '\n\nQue Deus abençoe a vida de cada um! Feliz aniversário! 🥳';
+async function montaImagemNivers(){
+  try { await document.fonts.ready; } catch(e){}
+  const lista = nvDoMes();
+  const ano = hoje.getFullYear() + (nvSel < hoje.getMonth() + 1 ? 1 : 0);
+  const T = (D.temas || {})[`${ano}-${nvDois(nvSel)}`] || {};
+  const vinho = T.vinho || '#4a0d12', t0 = (T.topo && T.topo[0]) || '#2e0709', t2 = (T.topo && T.topo[1]) || '#6b1118', ouro = T.ouro || '#e8b84a';
+  const FF = getComputedStyle(document.body).fontFamily, W = 1080, P = 56;
+  const colunas = lista.length > 9 ? 2 : 1, porCol = Math.ceil(lista.length / colunas);
+  const k = lista.length <= 5 ? 1.35 : 1; // poucos nomes: linhas maiores
+  const GAP = 16, ROW = 92 * k, TOPO = 400, areaMin = 830;
+  const area = Math.max(areaMin, porCol * (ROW + GAP) - GAP), H = TOPO + area + 120;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const txt = (t, x, y, px, peso, cor, maxW, align = 'center', estilo = '') => {
+    let f = px; ctx.textAlign = align; ctx.fillStyle = cor; ctx.textBaseline = 'middle';
+    do { ctx.font = `${estilo} ${peso} ${f}px ${FF}`; f -= 1; } while (maxW && ctx.measureText(t).width > maxW && f > 14);
+    ctx.fillText(t, x, y);
+  };
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, t0); g.addColorStop(.4, vinho); g.addColorStop(1, t2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const logo = await carregaImg('logo-branca.png');
+  if (logo){ const lh = 68, lw = lh * logo.width / logo.height; ctx.drawImage(logo, P, 48, lw, lh); }
+  txt('MINISTÉRIO VIP', W - P, 82, 40, 800, ouro, 520, 'right');
+  ctx.fillStyle = ouro + '99'; ctx.fillRect(P, 148, W - P * 2, 2);
+  txt('ANIVERSARIANTES', W / 2, 232, 100, 800, '#ffffff', W - P * 2);
+  txt(`DE ${MESES[nvSel - 1].toUpperCase()}`, W / 2, 324, 64, 800, ouro, W - P * 2);
+  const cw = (W - P * 2 - GAP * (colunas - 1)) / colunas;
+  const y0 = TOPO + (area - (porCol * (ROW + GAP) - GAP)) / 2;
+  lista.forEach((p, i) => {
+    const x = P + Math.floor(i / porCol) * (cw + GAP), y = y0 + (i % porCol) * (ROW + GAP), cy = y + ROW / 2;
+    ctx.fillStyle = mixHex(vinho, '#000000', .32); rrect(x, y, cw, ROW, 22, ctx); ctx.fill();
+    ctx.fillStyle = ouro; rrect(x + 10, y + 10, 96, ROW - 20, 16, ctx); ctx.fill();
+    txt(nvDois(p.dia), x + 58, cy + 2, 46 * k, 800, T.tinta || '#2a1705', 80);
+    txt(p.nome, x + 130, cy + 2, 42 * k, 700, '#ffffff', cw - 150, 'left');
+  });
+  txt('Que Deus abençoe a sua vida. Feliz aniversário!', W / 2, H - 62, 30, 500, ouro, W - P * 2, 'center', 'italic');
+  return cv;
+}
+const dlgNv = $('#dlgNiver');
+let nvArq = null, nvPrevUrl = '';
+async function abrirImagemNivers(){
+  if (!nvDoMes().length) return;
+  nvArq = null; $('#nvS').textContent = `Ministério VIP, ${MESES[nvSel - 1]}.`;
+  $('#nvGMsg').textContent = 'Montando a imagem…'; $('#nvGMsg').hidden = false; $('#nvImg').style.display = 'none';
+  $('#nvZap').disabled = true; $('#nvJpg').disabled = true;
+  $('#nvInfo').textContent = 'Ao compartilhar, escolha o WhatsApp e depois o grupo.';
+  try { if (!dlgNv.open) dlgNv.showModal(); } catch(e){ dlgNv.setAttribute('open', ''); }
+  try {
+    const texto = textoNivers(), nome = `Aniversariantes-VIP-${MESES[nvSel - 1]}`;
+    const cv = await montaImagemNivers();
+    const jpg = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92));
+    nvArq = {jpg, nome, texto};
+    if (nvPrevUrl) URL.revokeObjectURL(nvPrevUrl);
+    nvPrevUrl = URL.createObjectURL(jpg); $('#nvImg').src = nvPrevUrl; $('#nvImg').style.display = 'block';
+    $('#nvGMsg').hidden = true; $('#nvZap').disabled = false; $('#nvJpg').disabled = false;
+  } catch(e){ $('#nvGMsg').textContent = 'Não foi possível montar a imagem agora. Tente de novo.'; }
+}
+async function compartilhaNivers(){
+  if (!nvArq) return;
+  const arq = new File([nvArq.jpg], nvArq.nome + '.jpg', {type: 'image/jpeg'});
+  try { if (navigator.canShare && navigator.canShare({files: [arq]})){ await navigator.share({files: [arq], text: nvArq.texto}); return; } }
+  catch(e){ if (e && e.name === 'AbortError') return; }
+  await salvaArquivo(nvArq.jpg, nvArq.nome + '.jpg', false);
+  window.open('https://wa.me/?text=' + encodeURIComponent(nvArq.texto), '_blank');
+  $('#nvInfo').textContent = 'A imagem foi baixada e o WhatsApp abriu com o texto. Escolha o grupo e anexe a imagem.';
+}
+$('#nvMesForm').innerHTML = MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+$('#nvMesForm').value = nvSel; nvAjustaDias();
+$('#nvMesForm').addEventListener('change', nvAjustaDias);
+$('#nvPrev').addEventListener('click', () => nvMudaMes(-1));
+$('#nvNext').addEventListener('click', () => nvMudaMes(1));
+$('#nvForm').addEventListener('submit', salvaNiver);
+$('#nvGerar').addEventListener('click', abrirImagemNivers);
+$('#nvZap').addEventListener('click', compartilhaNivers);
+$('#nvJpg').addEventListener('click', () => { if (nvArq) salvaArquivo(nvArq.jpg, nvArq.nome + '.jpg', true); });
+$('#nvTxt').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(textoNivers()); $('#nvInfo').textContent = 'Texto copiado. É só colar na conversa.'; }
+  catch(e){ $('#nvInfo').textContent = 'Não consegui copiar. Segure o texto e copie manualmente.'; }
+});
+$('#nvFechar').addEventListener('click', () => { try { dlgNv.close(); } catch(e){ dlgNv.removeAttribute('open'); } });
+dlgNv.addEventListener('click', e => { if (e.target === dlgNv) dlgNv.close(); });
+
 /* ---------- Pedido de troca ---------- */
 const dlgT = $('#dlgTroca');
 let atualTr = null;
@@ -1518,6 +1703,7 @@ document.addEventListener('click', e => {
   if (ag){ const c = acha(ag.dataset.d, ag.dataset.h); if (c) abrirAgenda(c, ag.dataset.af); return; }
   const tr = t.closest('button[data-troca]');
   if (tr){ abrirTroca(acha(tr.dataset.d, tr.dataset.h), tr.dataset.tf); return; }
+  const dn = t.closest('button[data-delniver]'); if (dn){ apagaNiver(dn.dataset.delniver); return; }
   const dp = t.closest('button[data-delped]'); if (dp){ apagaPedido(dp.dataset.delped); return; }
   const art = t.closest('button[data-arte]');
   if (art){ const [d, h] = art.dataset.arte.split('|'); abrirArte(todos.find(c => c.data === d && c.horario === (h || ''))); return; }
@@ -1554,7 +1740,7 @@ $('#copiar').addEventListener('click', e => {
   try { navigator.clipboard.writeText(textoMes()).then(ok, () => { b.textContent = 'Não deu para copiar'; }); } catch(err){ b.textContent = 'Não deu para copiar'; }
 });
 
-const VIEWS = ['calendario','lista','minha','funcoes','avisos','oracao','servir','lider'];
+const VIEWS = ['calendario','lista','minha','funcoes','avisos','aniversarios','oracao','servir','lider'];
 function rota(){
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'calendario';
   VIEWS.forEach(x => { $('#v-' + x).hidden = x !== v; });
@@ -1562,6 +1748,7 @@ function rota(){
     if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   if (v === 'oracao') carregaPedidos();
+  if (v === 'aniversarios') carregaNivers();
 }
 function aplicaTema(){
   const T = (D.temas || {})[mes] || {}, r = document.documentElement.style;
@@ -1576,14 +1763,14 @@ function aplicaTema(){
   if (T.imagem){ im.style.backgroundImage = `url("${T.imagem}")`; im.hidden = false; } else { im.hidden = true; im.style.backgroundImage = ''; }
   $('#pdfBtn').hidden = !doMes().length;
 }
-function tudo(){ aplicaTema(); renderTopo(); renderCal(); renderLista(); renderMinha(); renderLider(); renderPedidos(); }
+function tudo(){ aplicaTema(); renderTopo(); renderCal(); renderLista(); renderMinha(); renderLider(); renderPedidos(); renderNivers(); }
 window.addEventListener('hashchange', rota);
 tudo(); renderFuncoes(); renderAvisos(); rota();
 
 if (sb){
   sb.auth.onAuthStateChange((_ev, ses) => {
     sessao = ses;
-    setTimeout(async () => { await carregaLider(); renderLider(); renderPedidos(); }, 0);
+    setTimeout(async () => { await carregaLider(); renderLider(); renderPedidos(); renderNivers(); }, 0);
   });
   atualizaTudo();
 }

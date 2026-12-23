@@ -71,7 +71,6 @@ window.ESCALA = {
     "Júnior": "5547999535701",
     "Édson": "5547996633611",
     "Gabriel V": "5547992515783",
-    "Guilherme": "5547996727957",
     "Gustavo Nunes": "5547996143896",
     "João Arceno": "5547997714440",
     "João Victor": "5547996222779",
@@ -108,7 +107,7 @@ window.ESCALA = {
 
   // Sexo de cada pessoa: "M" ou "F". Só quem é "M" entra no Estacionamento. CONFIRA e ajuste.
   sexo: {
-    "Alice Arceno": "F", "Ana Claudia": "F", "Ana Paula": "F", "Édson": "M", "Gabriel V": "M", "Guilherme": "M",
+    "Alice Arceno": "F", "Ana Claudia": "F", "Ana Paula": "F", "Édson": "M", "Gabriel V": "M",
     "Gustavo Nunes": "M", "João Arceno": "M", "João Victor": "M", "Julia Baptista": "F", "Júnior": "M", "Lary": "F",
     "Luana": "F", "Lucas da Silva": "M", "Marcelo": "M", "Marcos": "M", "Maria Letícia": "F", "Mario": "M",
     "Matheus": "M", "Nathali": "F", "Núbia": "F", "Pietra": "F", "Rafa": "M", "Raissa": "F", "Rick": "M",
@@ -116,22 +115,24 @@ window.ESCALA = {
   },
 
   equipe: [
-    "Alice Arceno", "Ana Claudia", "Ana Paula", "Édson", "Gabriel V", "Guilherme", "Gustavo Nunes", "João Arceno",
+    "Alice Arceno", "Ana Claudia", "Ana Paula", "Édson", "Gabriel V", "Gustavo Nunes", "João Arceno",
     "João Victor", "Julia Baptista", "Júnior", "Lary", "Luana", "Lucas da Silva", "Marcelo", "Marcos", "Maria Letícia",
     "Mario", "Matheus", "Nathali", "Núbia", "Pietra", "Raissa", "Rafa", "Rick", "Samara", "Samuel", "Sarah", "Thaís da Silva", "Vitor Alves"
   ],
 
-    avisos: [
+  avisos: [
     "O voluntário que por algum motivo estiver impossibilitado de servir no dia em que for escalado deve providenciar alguém para substituição. Em caso de troca, comunique a liderança com antecedência através da plataforma.",
     "EVITE ATRASOS. Chegue com antecedência, no horário de chegada que aparece na escala.",
     "Obrigatório uso da CAMISA DO VOLUNTARIADO, CALÇA E SAPATO FECHADO.",
     "Dúvidas entrar em contato com a liderança."
   ],
 
+  // Versículo exibido no final da aba Avisos (fonte especial)
   versiculoAvisos: {
     texto: "“Tudo o que fizerem, façam de todo o coração, como para o Senhor.”",
     ref: "Colossenses 3:23"
   },
+
 
   // Tema de cada mês: cores, imagem do cabeçalho e PDF da escala completa.
   temas: {
