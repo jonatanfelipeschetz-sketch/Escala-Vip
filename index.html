@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Escala Ministério VIP</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Escala VIP">
+<meta name="theme-color" content="#2e0709">
 <style>
 /* VOICE: jovem, direta, de bastidor; quem abre está no celular, minutos antes de servir
    IDEA: pôster de igreja jovem em preto e branco, impresso com granulado de filme
@@ -814,7 +821,7 @@ async function criaPdf(jpegBlob, wpx, hpx){
 }
 const ehIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 async function salvaArquivo(blob, nome, tentaCompartilhar){
-  if (tentaCompartilhar && navigator.canShare && (/Android/.test(navigator.userAgent) || ehIOS())){
+  if ((tentaCompartilhar || navigator.standalone) && navigator.canShare && (/Android/.test(navigator.userAgent) || ehIOS())){
     try { const f = new File([blob], nome, {type: blob.type}); if (navigator.canShare({files: [f]})){ await navigator.share({files: [f]}); return; } }
     catch(e){ if (e && e.name === 'AbortError') return; }
   }
