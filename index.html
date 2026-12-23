@@ -98,6 +98,13 @@ button.cel{cursor:pointer}button.cel:hover{border-color:var(--ink)}
 .culto .obs{margin:-4px 0 12px;font-size:15px}
 .culto .crew{justify-content:flex-start}
 .empty{padding:28px 0;color:var(--muted)}
+.fi-card{border:1px solid var(--line);border-radius:18px;background:var(--card);padding:18px 20px;margin:0 0 12px}
+.fi-card .fld{margin:0}.fi-card .fld+.fld{margin-top:14px}
+.fi-grupo legend{float:left;width:100%;padding:0;margin-bottom:8px;font-size:17px;line-height:1.35}
+.fi-op{clear:both;display:grid}
+.fi-d{display:flex;gap:14px;align-items:center;min-height:44px;cursor:pointer}
+.fi-d input,.fi-todos input{width:22px;height:22px;flex:none;accent-color:var(--vinho)}
+.fi-todos{display:flex;gap:10px;align-items:center;min-height:44px;margin:18px 0 6px;font-weight:700;cursor:pointer}
 .nv-mes button{border-color:var(--line);color:var(--ink)}
 .nv-data{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
 .nv{display:flex;gap:16px;align-items:center;padding:12px 20px;border-radius:18px;background:var(--soft)}
@@ -309,14 +316,30 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
 
     <section id="v-servir" hidden>
       <div class="head"><h2>servir no próximo mês</h2></div>
-      <aside class="contato" style="max-width:720px">
-        <h3 style="font-size:22px;letter-spacing:-.02em;margin-bottom:16px">Seja um voluntário - Sara Itajaí</h3>
-        <p class="muted">Quer servir conosco?</p>
-        <p class="muted">Ser voluntário é fazer parte do que Deus está construindo em cada culto. Em especial aqui na Sara Itajaí.</p>
-        <p class="muted">Se você deseja ajudar, servir e viver a igreja de forma prática, esse formulário é para você!</p>
-        <p style="font-weight:700;margin-bottom:20px">Servir é um privilégio. 💛</p>
-        <a class="btn main" href="https://docs.google.com/forms/d/e/1FAIpQLScpHDMItbdXkB27Vd9ekzt5vhYXvNqNSUmLIJI1H7OM7NStyQ/viewform" target="_blank" rel="noopener">Abrir o formulário em outra aba</a>
-      </aside>
+      <p style="max-width:60ch;margin-bottom:8px">Ser voluntário é fazer parte do que Deus está construindo em cada culto. Servir é um privilégio. 💛</p>
+      <p class="muted" style="max-width:60ch;margin-bottom:12px">Marque os dias em que você <b>não pode</b> servir. A liderança usa essas respostas para montar a escala.</p>
+      <p class="msg" id="fiAviso"></p>
+      <form id="fiForm" style="max-width:640px">
+        <div class="fi-card" id="fiMesCard"><label class="fld">Mês<select id="fiMes"></select></label></div>
+        <div class="fi-card">
+        <label class="fld">Nome completo<select id="fiNome" required></select></label>
+        <label class="fld" id="fiNomeNovoL" hidden>Escreva seu nome completo<input id="fiNomeNovo" type="text" maxlength="60" autocomplete="name"></label>
+        </div>
+        <div class="fi-card">
+        <label class="fld">Nome da equipe<select id="fiEquipe" required></select></label>
+        <label class="fld" id="fiEquipeNovaL" hidden>Escreva o nome da equipe<input id="fiEquipeNova" type="text" maxlength="40" autocomplete="off"></label>
+        </div>
+        <div id="fiDatas"></div>
+        <label class="fi-todos"><input type="checkbox" id="fiTodos"> Posso servir em todas as datas</label>
+        <p class="muted" style="font-size:14px">Se enviar de novo para o mesmo mês, a nova resposta substitui a anterior.</p>
+        <button class="btn main" id="fiEnviar" type="submit" style="margin-top:14px">Enviar indisponibilidades</button>
+        <p class="msg" id="fiMsg" role="status"></p>
+        <div class="fi-card" style="margin-top:22px">
+          <p><b>Obrigado pelo seu servir!!!</b></p>
+          <p>Você faz parte da geração que irá sarar Itajaí através da sua disponibilidade, disposição e desejo de transmitir a outros.</p>
+          <p style="margin-top:14px">Vista sua camiseta e nos vemos nas próximas escalas 🙏🏼❤️‍🔥</p>
+        </div>
+      </form>
     </section>
 
   </div>
@@ -451,9 +474,8 @@ const SBC = C.supabase || {};
 let sb = null;
 try { if (SBC.url && SBC.anonKey && window.supabase) sb = window.supabase.createClient(SBC.url, SBC.anonKey); } catch(e){ sb = null; }
 let sessao = null, lider = null, trocasLider = [], liderErro = '', ultimaAprovada = null;
-let planilhaLink = '';
 let simCfg = {max: 2, semana: 2, dom: 4, manha: 2, est: 1}, simRes = null, simMsg = '';
-let subLider = 'trocas', visDisp = 'pessoa', dispRows = [], dispErro = '', importMsg = '';
+let subLider = 'trocas', visDisp = 'pessoa', dispRows = [], dispErro = '', dispMsg = '';
 let aprovadas = [], publicada = [];     // trocas aprovadas (mudam a escala)
 const kSlot = (d, h, f) => `${d}|${h || ''}|${f}`;
 
@@ -1261,6 +1283,89 @@ $('#nvTxt').addEventListener('click', async () => {
 $('#nvFechar').addEventListener('click', () => { try { dlgNv.close(); } catch(e){ dlgNv.removeAttribute('open'); } });
 dlgNv.addEventListener('click', e => { if (e.target === dlgNv) dlgNv.close(); });
 
+/* ---------- Formulário de indisponibilidades (Servir no próximo mês) ---------- */
+let fiListas = {nomes: [], equipes: []};
+const NOVO = '__novo__';
+const fiChaveMes = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+const fiMeses = () => meses.filter(m => m >= fiChaveMes(hoje) && todos.some(c => c.mes === m && !c.semEscala && pd(c.data) >= hoje));
+const fiUnicos = lista => { const m = new Map(); lista.filter(Boolean).forEach(n => { if (!m.has(nChave(n))) m.set(nChave(n), n); }); return [...m.values()].sort((a, b) => a.localeCompare(b, 'pt-BR')); };
+const fiNomes = () => fiUnicos([...pessoasEquipe(), ...fiListas.nomes]).filter(n => !removido(n) && norm(n) !== 'a definir');
+const fiEquipes = () => fiUnicos([...((D.equipesDomingo || {}).manha || []), ...((D.equipesDomingo || {}).noite || []), ...(D.equipes || []), ...fiListas.equipes]);
+function fiOpcoes(sel, itens, vazio, novo){
+  const atual = sel.value;
+  sel.innerHTML = `<option value="">${vazio}</option>` + itens.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('') + `<option value="${NOVO}">${novo}</option>`;
+  if (atual === NOVO || itens.includes(atual)) sel.value = atual;
+}
+const fiEvento = c => c.culto.replace(/\s*[–-]\s*(Manhã|Noite|\d+h)$/, '');
+// Pergunta em que o culto entra: cada evento especial tem a sua; os demais, por dia da semana
+const fiGrupo = c => {
+  const dia = pd(c.data).getDay(), regular = /^(Arena Jovem|Culto da Família|Culto de Fé)/.test(c.culto);
+  return regular && dia === 2 ? 'TERÇAS' : regular && dia === 6 ? 'SÁBADOS' : regular && dia === 0 ? 'DOMINGOS' : fiEvento(c);
+};
+function fiRenderDatas(){
+  const m = $('#fiMes').value, marcadas = new Set([...document.querySelectorAll('#fiDatas input:checked')].map(i => i.value));
+  const cultos = todos.filter(c => c.mes === m && !c.semEscala && pd(c.data) >= hoje);
+  const fixos = ['TERÇAS', 'SÁBADOS', 'DOMINGOS'], especiais = [...new Set(cultos.map(fiGrupo).filter(g => !fixos.includes(g)))];
+  $('#fiDatas').innerHTML = [...especiais, ...fixos].map(g => {
+    const especial = !fixos.includes(g), datas = [...new Set(cultos.filter(c => fiGrupo(c) === g).map(c => c.data))];
+    if (!datas.length) return '';
+    return `<fieldset class="fi-card fi-grupo"><legend>Quais dias você <b>NÃO PODE</b> servir? (${esc(g)})</legend><div class="fi-op">${datas.map(d => `<label class="fi-d"><input type="checkbox" value="${esc(d)}"${marcadas.has(d) ? ' checked' : ''}>
+      <span>${d.slice(8)}/${d.slice(5, 7)}${especial ? ` (${cap1(DIAS[pd(d).getDay()])})` : ''}</span></label>`).join('')}</div></fieldset>`;
+  }).join('');
+}
+function renderServir(){
+  const lista = fiMeses(), sel = $('#fiMes'), atual = sel.value;
+  $('#fiForm').hidden = !sb || !lista.length;
+  $('#fiAviso').textContent = !sb ? 'O formulário ainda não está ativo. Falta ligar o Supabase.' : !lista.length ? 'O calendário do próximo mês ainda não foi publicado.' : '';
+  if (!lista.length) return;
+  const prox = fiChaveMes(new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1));
+  sel.innerHTML = lista.map(m => `<option value="${m}">${esc(mesTxt(m))}</option>`).join('');
+  $('#fiMesCard').hidden = lista.length < 2;
+  sel.value = lista.includes(atual) ? atual : lista.includes(prox) ? prox : lista[0];
+  fiOpcoes($('#fiNome'), fiNomes(), 'Escolha seu nome', '+ Incluir nome');
+  fiOpcoes($('#fiEquipe'), fiEquipes(), 'Escolha sua equipe', '+ Incluir equipe');
+  fiRenderDatas();
+}
+async function carregaServir(){
+  renderServir();
+  if (!sb) return;
+  const r = await sb.rpc('listas_indisponibilidade');
+  if (!r.error && r.data){ fiListas = {nomes: r.data.nomes || [], equipes: r.data.equipes || []}; renderServir(); }
+}
+function fiCampoNovo(){
+  [['#fiNome', '#fiNomeNovoL', '#fiNomeNovo'], ['#fiEquipe', '#fiEquipeNovaL', '#fiEquipeNova']].forEach(([s, l, i]) => {
+    const novo = $(s).value === NOVO; $(l).hidden = !novo; $(i).required = novo;
+  });
+}
+async function enviaIndisp(e){
+  e.preventDefault();
+  if (!sb) return;
+  const msg = $('#fiMsg');
+  const valor = (s, i, lista) => {
+    if ($(s).value !== NOVO) return $(s).value;
+    const escrito = $(i).value.trim().replace(/\s+/g, ' ');
+    return lista.find(n => nChave(n) === nChave(escrito)) || escrito;
+  };
+  const nome = valor('#fiNome', '#fiNomeNovo', fiNomes()), equipe = valor('#fiEquipe', '#fiEquipeNova', fiEquipes());
+  const datas = [...document.querySelectorAll('#fiDatas input:checked')].map(i => i.value), m = $('#fiMes').value;
+  if (!nChave(nome) || !equipe){ msg.textContent = 'Preencha seu nome e sua equipe.'; return; }
+  if (!datas.length && !$('#fiTodos').checked){ msg.textContent = 'Marque os dias em que não pode servir ou "Posso servir em todas as datas".'; return; }
+  $('#fiEnviar').disabled = true; msg.textContent = 'Enviando…';
+  const r = await sb.rpc('enviar_indisponibilidade', {p_nome: nome, p_equipe: equipe, p_mes: m, p_datas: datas});
+  $('#fiEnviar').disabled = false;
+  if (r.error){ msg.textContent = 'Não foi possível enviar. Tente de novo ou avise a liderança.'; return; }
+  $('#fiForm').reset(); fiCampoNovo();
+  await carregaServir();
+  msg.textContent = `Resposta enviada! ${nome}, ${mesTxt(m)}: ${datas.length ? 'não pode em ' + datas.sort().map(d => d.slice(8) + '/' + d.slice(5, 7)).join(', ') : 'disponível em todas as datas'}.`;
+  if (lider){ await carregaLider(); renderLider(); }
+}
+$('#fiMes').addEventListener('change', () => { $('#fiTodos').checked = false; $('#fiMsg').textContent = ''; fiRenderDatas(); });
+$('#fiNome').addEventListener('change', fiCampoNovo);
+$('#fiEquipe').addEventListener('change', fiCampoNovo);
+$('#fiTodos').addEventListener('change', e => { if (e.target.checked) document.querySelectorAll('#fiDatas input').forEach(i => { i.checked = false; }); });
+$('#fiDatas').addEventListener('change', () => { $('#fiTodos').checked = false; });
+$('#fiForm').addEventListener('submit', enviaIndisp);
+
 /* ---------- Pedido de troca ---------- */
 const dlgT = $('#dlgTroca');
 let atualTr = null;
@@ -1337,11 +1442,9 @@ async function carregaLider(){
   if (!lider) return;
   const t = await sb.from('trocas').select('*').order('criado_em', {ascending: false}).limit(100);
   if (!t.error) trocasLider = t.data || [];
-  const dd = await sb.from('disponibilidades').select('*').order('nome', {ascending: true});
-  const cf = await sb.from('configuracoes').select('chave,valor').eq('chave', 'planilha_respostas');
-  planilhaLink = (!cf.error && (cf.data || [])[0] && cf.data[0].valor) || planilhaLink;
+  const dd = await sb.from('disponibilidades').select('nome_chave,nome,equipe,datas,meses').order('nome', {ascending: true});
   await semeiaVagas();
-  dispErro = dd.error ? 'A tabela de disponibilidades ainda não existe no Supabase. Rode o supabase.sql atualizado (veja o README).' : '';
+  dispErro = dd.error ? 'Não foi possível carregar as indisponibilidades. Confira se o supabase-indisponibilidades.sql foi executado.' : '';
   dispRows = dd.error ? [] : (dd.data || []).filter(r => !removido(r.nome));
 }
 const dataTr = t => { const d = pd(t.culto_data); return `${CURTO[d.getDay()]} ${d.getDate()}/${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -1392,148 +1495,66 @@ function renderLider(){
       <button class="btn" id="sair" style="min-height:36px;padding:0 14px">Sair</button></p>
     <div style="display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap">
       <button class="btn ${subLider === 'trocas' ? 'main' : ''}" data-sub="trocas">Trocas${pend.length ? ' (' + pend.length + ')' : ''}</button>
-      <button class="btn ${subLider === 'disp' ? 'main' : ''}" data-sub="disp">Disponibilidades</button>
+      <button class="btn ${subLider === 'disp' ? 'main' : ''}" data-sub="disp">Indisponibilidades</button>
       <button class="btn ${subLider === 'sim' ? 'main' : ''}" data-sub="sim">Simulação de escala</button>
     </div>
     ${subLider === 'disp' ? dispHtml() : subLider === 'sim' ? simHtml() : trocasHtml}`;
 }
 
-/* ---------- Disponibilidades (respostas do formulário de indisponibilidades) ---------- */
-function parseTabela(texto){
-  const t = String(texto).replace(/^\uFEFF/, '');
-  const primeira = t.split(/\r?\n/)[0] || '';
-  const sep = primeira.includes('\t') ? '\t' : (primeira.split(';').length > primeira.split(',').length ? ';' : ',');
-  const rows = []; let cur = [], campo = '', asp = false;
-  for (let i = 0; i < t.length; i++){
-    const ch = t[i];
-    if (asp){ if (ch === '"'){ if (t[i + 1] === '"'){ campo += '"'; i++; } else asp = false; } else campo += ch; }
-    else if (ch === '"') asp = true;
-    else if (ch === sep){ cur.push(campo); campo = ''; }
-    else if (ch === '\n' || ch === '\r'){ if (ch === '\r' && t[i + 1] === '\n') i++; cur.push(campo); rows.push(cur); cur = []; campo = ''; }
-    else campo += ch;
-  }
-  if (campo || cur.length){ cur.push(campo); rows.push(cur); }
-  return rows.filter(r => r.some(c => String(c).trim()));
-}
-const parseTs = v => { const m = String(v || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/); return m ? new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) : null; };
-function dataIso(ts, d, m){
-  let ano = ts.getFullYear();
-  if (new Date(ano, m - 1, d) < new Date(ts.getTime() - 45 * 864e5)) ano++;
-  return `${ano}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-}
-function interpretaRespostas(rows){
-  const h = rows[0].map(norm);
-  const iTs = h.findIndex(x => x.startsWith('carimbo')), iNome = h.findIndex(x => x === 'nome'), iEq = h.findIndex(x => x.includes('equipe'));
-  const iDatas = h.map((x, i) => x.includes('nao pode') ? i : -1).filter(i => i >= 0);
-  if (iNome < 0 || !iDatas.length) throw new Error('Não achei as colunas "Nome" e "Quais dias você NÃO PODE de servir?". Copie a aba de respostas inteira, com a linha de títulos.');
-  const roster = pessoasEquipe();
-  const casa = nome => {
-    const k = nChave(nome), exato = roster.find(n => nChave(n) === k); if (exato) return exato;
-    const parc = roster.filter(n => nChave(n).startsWith(k + ' ') || k.startsWith(nChave(n) + ' '));
-    return parc.length === 1 ? parc[0] : nome.trim();
-  };
-  const respostas = rows.slice(1).map(r => ({ts: parseTs(r[iTs]) || new Date(0), nome: String(r[iNome] || '').trim(), equipe: iEq >= 0 ? String(r[iEq] || '').trim() : '',
-    datas: iDatas.flatMap(i => [...String(r[i] || '').matchAll(/(\d{1,2})[.\/-](\d{1,2})/g)].map(m => [m[1], m[2]]))})).filter(r => r.nome && !removido(r.nome)).sort((a, b) => a.ts - b.ts);
-  const pessoas = new Map();
-  respostas.forEach(r => {
-    const nome = casa(r.nome), k = nChave(nome);
-    const p = pessoas.get(k) || {nome, equipe: '', ts: r.ts, meses: new Map()};
-    p.nome = nome; if (r.equipe) p.equipe = r.equipe; p.ts = r.ts;
-    const porMes = new Map();
-    r.datas.forEach(([d, m]) => { const iso = dataIso(r.ts, +d, +m), mk = iso.slice(0, 7); (porMes.get(mk) || porMes.set(mk, new Set()).get(mk)).add(iso); });
-    porMes.forEach((set, mk) => p.meses.set(mk, set));
-    pessoas.set(k, p);
-  });
-  const agora = new Date().toISOString();
-  return [...pessoas.entries()].map(([k, p]) => ({nome_chave: k, nome: p.nome, equipe: p.equipe || null, respondido_em: p.ts.getTime() ? p.ts.toISOString() : null,
-    datas: [...new Set([...p.meses.values()].flatMap(s => [...s]))].sort(), atualizado_em: agora}));
-}
-async function gravaRespostas(texto){
-  const lin = interpretaRespostas(parseTabela(texto));
-  if (!lin.length) throw new Error('Nenhuma resposta encontrada.');
-  const r = await sb.from('disponibilidades').upsert(lin, {onConflict: 'nome_chave'});
-  if (r.error) throw new Error('Não foi possível salvar. Confira se o supabase.sql atualizado foi executado.');
-  return lin.length;
-}
-async function importaRespostas(){
-  const arq = $('#dpArq') && $('#dpArq').files[0];
-  let texto = ($('#dpTexto') && $('#dpTexto').value) || '';
-  if (!texto.trim() && arq) texto = await arq.text();
-  if (!texto.trim()){ importMsg = 'Escolha o arquivo CSV ou cole as respostas copiadas da planilha.'; renderLider(); return; }
-  try { importMsg = `Pronto: ${await gravaRespostas(texto)} pessoas atualizadas.`; await atualizaTudo(); }
-  catch(e){ importMsg = e.message || 'Não foi possível ler as respostas.'; renderLider(); }
-}
-async function importaDaPlanilha(){
-  const link = (($('#dpLink') || {}).value || planilhaLink || '').trim();
-  const m = link.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
-  if (!m){ importMsg = 'Cole o link da planilha de respostas (o endereço do Google Planilhas).'; renderLider(); return; }
-  const gid = (link.match(/[#?&]gid=(\d+)/) || [])[1], id = m[1], aba = D.abaRespostas || 'Respostas ao formulário 1';
-  const urls = [
-    `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv${gid ? '&gid=' + gid : '&sheet=' + encodeURIComponent(aba)}`,
-    `https://docs.google.com/spreadsheets/d/${id}/export?format=csv${gid ? '&gid=' + gid : ''}`
-  ];
-  importMsg = 'Buscando as respostas na planilha…'; renderLider();
-  let texto = '';
-  for (const u of urls){
-    try { const r = await fetch(u, {credentials: 'omit'}); if (!r.ok) continue; const t = await r.text(); if (/^\s*<(!doctype|html)/i.test(t)) continue; texto = t; break; } catch(e){}
-  }
-  if (!texto){ importMsg = 'Não consegui abrir a planilha. Confira se o compartilhamento está em "Qualquer pessoa com o link" (leitor) ou use a importação manual abaixo.'; renderLider(); return; }
-  try {
-    const n = await gravaRespostas(texto);
-    if (link !== planilhaLink){ planilhaLink = link; await sb.from('configuracoes').upsert([{chave: 'planilha_respostas', valor: link}], {onConflict: 'chave'}); }
-    importMsg = `Pronto: ${n} pessoas atualizadas a partir da planilha.`; await atualizaTudo();
-  } catch(e){ importMsg = e.message || 'Não foi possível ler as respostas.'; renderLider(); }
+/* ---------- Indisponibilidades ---------- */
+const respondeuMes = (r, m) => (r.meses || []).includes(m);
+const nomeDoMes = m => `${MESES[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+async function apagaIndisp(chave){
+  const r = dispRows.find(x => x.nome_chave === chave);
+  if (!sb || !lider || !r || !confirm(`Apagar as indisponibilidades de ${r.nome} em ${nomeDoMes(mes)}?`)) return;
+  const restoMeses = (r.meses || []).filter(m => m !== mes), restoDatas = (r.datas || []).filter(d => !String(d).startsWith(mes));
+  const q = restoMeses.length
+    ? await sb.from('disponibilidades').update({meses: restoMeses, datas: restoDatas, atualizado_em: new Date().toISOString()}).eq('nome_chave', chave).select()
+    : await sb.from('disponibilidades').delete().eq('nome_chave', chave).select();
+  dispMsg = q.error || !(q.data || []).length ? 'Não foi possível apagar. Tente de novo.' : `Indisponibilidades de ${r.nome} em ${nomeDoMes(mes)} apagadas.`;
+  simRes = null;
+  await atualizaTudo();
 }
 async function limpaDisp(){
-  if (!sb || !confirm('Apagar todas as disponibilidades importadas? Você poderá importar de novo depois.')) return;
+  if (!sb || !confirm('Apagar as indisponibilidades de TODAS as pessoas, em todos os meses? Não dá para desfazer.')) return;
   const r = await sb.from('disponibilidades').delete().neq('nome_chave', '__nenhum__');
-  importMsg = r.error ? 'Não foi possível limpar agora.' : 'Dados importados apagados.';
+  dispMsg = r.error ? 'Não foi possível apagar agora.' : 'Todas as indisponibilidades foram apagadas.';
   simRes = null;
   await atualizaTudo();
 }
 function dispHtml(){
   if (dispErro) return `<p class="muted">${esc(dispErro)}</p>`;
-  const nomeMes = `${MESES[Number(mes.slice(5, 7)) - 1]} ${mes.slice(0, 4)}`;
-  const respondeu = new Map(dispRows.map(r => [nChave(r.nome), r]));
+  const nomeMes = nomeDoMes(mes);
+  const doMesResp = dispRows.filter(r => respondeuMes(r, mes));
+  const respondeu = new Map(doMesResp.map(r => [nChave(r.nome), r]));
   const dm2 = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
   const indisp = r => (r.datas || []).filter(d => String(d).startsWith(mes));
-  const aviso = importMsg ? `<p class="msg" style="margin-top:10px">${esc(importMsg)}</p>` : '';
-  const importar = `<div style="display:grid;gap:10px;max-width:640px;margin-bottom:14px">
-      <label class="fld">Link da planilha de respostas<input id="dpLink" type="url" value="${esc(planilhaLink)}" placeholder="https://docs.google.com/spreadsheets/d/…"></label>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn main" data-planilha="1" type="button">Importar da planilha</button>
-        <button class="btn" data-limpar="1" type="button">Limpar dados importados</button></div>
-      <p class="muted" style="font-size:14px">A planilha precisa estar com acesso "Qualquer pessoa com o link". Se tiver várias abas, cole o link com a aba de respostas aberta.</p>${aviso}</div>
-    <details style="margin-bottom:24px"><summary class="btn" style="display:inline-flex;cursor:pointer">Importação manual (CSV ou colar)</summary>
-    <div style="display:grid;gap:10px;margin-top:14px;max-width:640px">
-      <p class="muted" style="font-size:14px">Na planilha de respostas: <b>Arquivo → Fazer download → .csv</b> e escolha o arquivo aqui. Ou selecione tudo na planilha, copie e cole abaixo.</p>
-      <input type="file" id="dpArq" accept=".csv,text/csv,text/plain">
-      <textarea id="dpTexto" rows="4" placeholder="…ou cole aqui as respostas copiadas da planilha"></textarea>
-      <button class="btn" data-importar="1" type="button" style="justify-self:start">Importar respostas</button></div></details>`;
   const toggle = `<div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap">
     <button class="btn ${visDisp === 'pessoa' ? 'main' : ''}" data-vis="pessoa">Por pessoa</button>
     <button class="btn ${visDisp === 'culto' ? 'main' : ''}" data-vis="culto">Por culto</button></div>`;
-  const topo = `<p class="muted" style="margin-bottom:16px">Mês exibido: <b>${esc(nomeMes)}</b> (troque o mês lá em cima). ${dispRows.length} ${dispRows.length === 1 ? 'resposta' : 'respostas'} no total.</p>`;
+  const topo = `<p class="muted" style="margin-bottom:16px">Mês exibido: <b>${esc(nomeMes)}</b> (troque o mês lá em cima). ${doMesResp.length} ${doMesResp.length === 1 ? 'resposta' : 'respostas'} neste mês.</p>
+    ${dispMsg ? `<p class="msg" style="margin-bottom:14px">${esc(dispMsg)}</p>` : ''}`;
   const roster = pessoasEquipe();
   let corpo = '';
   if (visDisp === 'pessoa'){
     const naoResp = roster.filter(n => !respondeu.has(nChave(n)));
-    corpo = `<div class="lst">${dispRows.length ? dispRows.map(r => { const ds = indisp(r);
+    corpo = `<div class="lst">${doMesResp.length ? doMesResp.map(r => { const ds = indisp(r);
       const conf = todos.filter(c => ds.includes(c.data) && Object.values(c.equipe).some(p => nChave(p) === nChave(r.nome))).map(c => c.data);
-      return `<div class="row" style="align-items:flex-start"><span><b>${esc(r.nome)}</b>${r.equipe ? ` <span class="muted">${esc(r.equipe)}</span>` : ''}${roster.some(n => nChave(n) === nChave(r.nome)) ? '' : ' <span class="tag nao">nome fora da lista</span>'}</span>
-        <span style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">${ds.length ? ds.map(d => `<span class="tag ${conf.includes(d) ? 'nao' : ''}" title="${conf.includes(d) ? 'Escalado nesta data' : ''}">${dm2(d)}${conf.includes(d) ? ' ⚠' : ''}</span>`).join('') : '<span class="muted">Disponível o mês todo</span>'}</span></div>`; }).join('') : '<p class="muted">Ainda não há respostas importadas.</p>'}</div>
-      ${dispRows.length && naoResp.length ? `<h3 class="sec">ainda não responderam</h3><p class="muted">${naoResp.map(esc).join(', ')}</p>` : ''}
+      return `<div class="row" style="align-items:flex-start"><span><b>${esc(r.nome)}</b>${r.equipe ? ` <span class="muted">${esc(r.equipe)}</span>` : ''}${roster.some(n => nChave(n) === nChave(r.nome)) ? '' : ' <span class="tag">nome novo</span>'}</span>
+        <span style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">${ds.length ? ds.map(d => `<span class="tag ${conf.includes(d) ? 'nao' : ''}" title="${conf.includes(d) ? 'Escalado nesta data' : ''}">${dm2(d)}${conf.includes(d) ? ' ⚠' : ''}</span>`).join('') : '<span class="muted">Disponível o mês todo</span>'}
+        <button class="btn" type="button" data-delindisp="${esc(r.nome_chave)}" aria-label="Apagar indisponibilidades de ${esc(r.nome)}" style="min-height:36px;padding:0 12px;font-size:13px">Apagar</button></span></div>`; }).join('') : '<p class="muted">Ainda não há respostas para este mês.</p>'}</div>
+      ${doMesResp.length && naoResp.length ? `<h3 class="sec">ainda não responderam</h3><p class="muted">${naoResp.map(esc).join(', ')}</p>` : ''}
       <p class="muted" style="margin-top:16px;font-size:14px">⚠ marca uma data em que a pessoa está indisponível mas já está escalada.</p>`;
   } else {
     const cultos = doMes().filter(c => !c.semEscala);
     corpo = `<div class="lst">${cultos.map(c => {
       const nao = dispRows.filter(r => (r.datas || []).includes(c.data)), naoK = new Set(nao.map(r => nChave(r.nome)));
-      const livres = dispRows.filter(r => !naoK.has(nChave(r.nome)));
+      const livres = doMesResp.filter(r => !naoK.has(nChave(r.nome)));
       const conf = Object.values(c.equipe).filter(p => naoK.has(nChave(p)));
       return `<div class="row" style="align-items:flex-start"><span><b>${esc(dataLonga(c))}</b><br><span class="muted">${esc(c.culto)}${c.horario ? ', chegada às ' + esc(hLabel(c.horario)) : ''}</span>${conf.length ? `<br><span class="tag nao">⚠ escalado e indisponível: ${conf.map(esc).join(', ')}</span>` : ''}</span>
         <span style="max-width:62%;text-align:right"><span class="muted">Indisponíveis (${nao.length}):</span> ${nao.length ? nao.map(r => esc(r.nome)).join(', ') : '—'}<br><span class="muted">Disponíveis (${livres.length}):</span> ${livres.length ? livres.map(r => esc(r.nome)).join(', ') : '—'}</span></div>`; }).join('') || '<p class="muted">Sem cultos neste mês.</p>'}</div>`;
   }
-  return importar + topo + toggle + corpo;
+  return topo + toggle + corpo + (dispRows.length ? '<button class="btn" data-limpar="1" type="button" style="margin-top:8px">Apagar todas as indisponibilidades</button>' : '');
 }
 
 /* ---------- Simulação de escala (aleatória, a partir das disponibilidades) ---------- */
@@ -1541,6 +1562,7 @@ const sexoDe = nome => { const k = nChave(nome); const e = Object.entries(D.sexo
 function simulaEscala(cfg){
   const eq = D.equipesDomingo || {}, manha = new Set((eq.manha || []).map(nChave)), noite = new Set((eq.noite || []).map(nChave));
   const resp = new Set(dispRows.map(r => nChave(r.nome)));
+  const respMes = new Set(dispRows.filter(r => respondeuMes(r, mes)).map(r => nChave(r.nome)));
   const semResposta = pessoasEquipe().filter(n => !resp.has(nChave(n)));
   const pessoas = dispRows.map(r => ({nome: r.nome, k: nChave(r.nome), equipe: nChave(r.equipe || ''), indisp: new Set((r.datas || []).map(String)), sexo: sexoDe(r.nome)}))
     .concat(semResposta.map(n => ({nome: n, k: nChave(n), equipe: '', indisp: new Set(), sexo: sexoDe(n)})));
@@ -1586,7 +1608,7 @@ function simulaEscala(cfg){
   return {mes, cultos: out, total: slots.length, cheias: melhor.cheias,
     semEscala: pessoas.filter(p => !cont.get(p.k)).map(p => p.nome),
     com1: pessoas.filter(p => cont.get(p.k) === 1).length, com2: pessoas.filter(p => cont.get(p.k) >= 2).length,
-    semSexo: pessoas.filter(p => !p.sexo).map(p => p.nome), semResposta,
+    semSexo: pessoas.filter(p => !p.sexo).map(p => p.nome), semResposta: pessoas.filter(p => !respMes.has(p.k)).map(p => p.nome),
     foraRegra: pessoas.filter(p => p.equipe && !manha.has(p.equipe) && !noite.has(p.equipe)).map(p => p.nome)};
 }
 const primeiroNome = n => String(n).trim().split(/\s+/)[0];
@@ -1612,13 +1634,13 @@ function simHtml(){
       <li>Mês: <b>${esc(nomeMes)}</b> (troque o mês lá em cima).</li>
       <li>Máximo de <b>${simCfg.max} dia${simCfg.max > 1 ? 's' : ''}</b> por pessoa, e nunca dois cultos no mesmo dia.</li>
       <li>Ninguém é escalado em uma data em que marcou indisponibilidade no formulário.</li>
-      <li><b>Quem não respondeu a disponibilidade conta como disponível o mês todo.</b> Sem equipe cadastrada, ela pode servir em qualquer culto, inclusive nos domingos de manhã e à noite.</li>
+      <li><b>Quem não respondeu as indisponibilidades conta como disponível o mês todo.</b> Sem equipe cadastrada, ela pode servir em qualquer culto, inclusive nos domingos de manhã e à noite.</li>
       <li>Domingo de manhã: só equipes ${esc(lista(eqD.manha))}. São ${simCfg.manha} na Recepção e ${simCfg.est} no Estacionamento.</li>
       <li>Domingo à noite: só equipes ${esc(lista(eqD.noite))}.</li>
       <li>Estacionamento: só homens.</li>
       <li>Demais cultos: ${simCfg.semana} na Recepção. Domingo à noite e outros domingos: ${simCfg.dom} na Recepção e ${simCfg.est} no Estacionamento.</li>
     </ul>
-    ${dispRows.length ? '' : '<p class="muted" style="margin-bottom:18px">Nenhuma resposta importada ainda: todos contam como disponíveis o mês todo.</p>'}`;
+    ${dispRows.some(r => respondeuMes(r, mes)) ? '' : '<p class="muted" style="margin-bottom:18px">Nenhuma resposta para este mês ainda: todos contam como disponíveis o mês todo.</p>'}`;
   const aviso = jaPub ? `<p class="muted" style="margin-bottom:14px">Já existe escala publicada em ${esc(nomeMes)} (${jaPub} vagas). <button class="btn" data-despublicar="1" style="min-height:34px;padding:0 14px;margin-left:6px">Remover escala publicada</button></p>` : '';
   const msg = simMsg ? `<p class="msg" style="margin-bottom:14px">${esc(simMsg)}</p>` : '';
   let corpo = '';
@@ -1709,8 +1731,7 @@ document.addEventListener('click', e => {
   if (art){ const [d, h] = art.dataset.arte.split('|'); abrirArte(todos.find(c => c.data === d && c.horario === (h || ''))); return; }
   const sbtn = t.closest('button[data-sub]'); if (sbtn){ subLider = sbtn.dataset.sub; renderLider(); return; }
   const vbtn = t.closest('button[data-vis]'); if (vbtn){ visDisp = vbtn.dataset.vis; renderLider(); return; }
-  if (t.closest('button[data-importar]')){ importaRespostas(); return; }
-  if (t.closest('button[data-planilha]')){ importaDaPlanilha(); return; }
+  const di = t.closest('button[data-delindisp]'); if (di){ apagaIndisp(di.dataset.delindisp); return; }
   if (t.closest('button[data-limpar]')){ limpaDisp(); return; }
   if (t.closest('button[data-simular]')){ geraSimulacao(); return; }
   if (t.closest('button[data-publicar]')){ publicarSim(); return; }
@@ -1749,6 +1770,7 @@ function rota(){
   });
   if (v === 'oracao') carregaPedidos();
   if (v === 'aniversarios') carregaNivers();
+  if (v === 'servir') carregaServir();
 }
 function aplicaTema(){
   const T = (D.temas || {})[mes] || {}, r = document.documentElement.style;
