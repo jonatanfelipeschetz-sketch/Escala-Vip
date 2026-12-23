@@ -125,3 +125,21 @@ drop policy if exists "cfg: lider tudo" on public.configuracoes;
 create policy "cfg: lider tudo" on public.configuracoes for all to authenticated
   using (public.eh_lider()) with check (public.eh_lider());
 grant select, insert, update, delete on public.configuracoes to authenticated;
+
+-- 10) Pedidos de oração (todos veem e podem publicar; só líderes apagam)
+create table if not exists public.pedidos_oracao (
+  id        bigint generated always as identity primary key,
+  nome      text check (nome is null or char_length(nome) <= 60),
+  pedido    text not null check (char_length(pedido) between 1 and 600),
+  criado_em timestamptz not null default now()
+);
+alter table public.pedidos_oracao enable row level security;
+drop policy if exists "oracao: todos veem"   on public.pedidos_oracao;
+drop policy if exists "oracao: todos criam"  on public.pedidos_oracao;
+drop policy if exists "oracao: lider apaga"  on public.pedidos_oracao;
+create policy "oracao: todos veem"  on public.pedidos_oracao for select to anon, authenticated using (true);
+create policy "oracao: todos criam" on public.pedidos_oracao for insert to anon, authenticated
+  with check (char_length(pedido) between 1 and 600 and (nome is null or char_length(nome) <= 60));
+create policy "oracao: lider apaga" on public.pedidos_oracao for delete to authenticated using (public.eh_lider());
+grant select, insert on public.pedidos_oracao to anon, authenticated;
+grant delete on public.pedidos_oracao to authenticated;
