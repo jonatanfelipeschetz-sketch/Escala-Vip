@@ -483,7 +483,7 @@ try { if (SBC.url && SBC.anonKey && window.supabase) sb = window.supabase.create
 let sessao = null, lider = null, trocasLider = [], liderErro = '', ultimaAprovada = null;
 let simCfg = {max: 2, semana: 2, dom: 4, manha: 2, est: 1}, simRes = null, simMsg = '';
 let subLider = 'trocas', visDisp = 'pessoa', dispRows = [], dispErro = '', dispMsg = '';
-let aprovadas = [], publicada = [];     // trocas aprovadas (mudam a escala)
+let aprovadas = [], publicada = [], limpos = [];     // trocas aprovadas (mudam a escala)
 const kSlot = (d, h, f) => `${d}|${h || ''}|${f}`;
 
 /* ---------- Escala (com trocas aprovadas aplicadas) ---------- */
@@ -498,9 +498,17 @@ function monta(){
     const rs = pub.get(c.data + '|' + c.horario);
     if (rs && rs.length){ c.equipe = {}; rs.slice().sort((a, b) => FK.indexOf(a.funcao) - FK.indexOf(b.funcao)).forEach(r => { c.equipe[r.funcao] = r.pessoa; }); }
   });
+  limpos.forEach(l => {
+    const c = todos.find(x => x.data === l.culto_data && x.horario === (l.culto_horario || ''));
+    if (!c) return;
+    const rs = pub.get(c.data + '|' + c.horario);
+    if (rs && rs.some(r => new Date(r.publicado_em) > new Date(l.limpo_em))) return;   // publicada depois da limpeza: vale a publicação
+    c.vagas = [...new Set([...(c.vagas || []), ...(l.funcoes || [])])]; c.equipe = {}; c.limpoEm = l.limpo_em;
+  });
   aprovadas.forEach(t => {
     const c = todos.find(x => x.data === t.culto_data && x.horario === (t.culto_horario || ''));
-    if (c && t.substituto && (norm(c.equipe[t.funcao]) === norm(t.pessoa) || (!c.equipe[t.funcao] && norm(t.pessoa) === 'a definir'))){ c.orig[t.funcao] = c.equipe[t.funcao]; c.equipe[t.funcao] = t.substituto; }
+    if (c && c.limpoEm && !(t.resolvido_em && new Date(t.resolvido_em) >= new Date(c.limpoEm))) return;   // troca de antes da limpeza não vale mais
+    if (c && t.substituto && (norm(c.equipe[t.funcao]) === norm(t.pessoa) || (!c.equipe[t.funcao] && norm(t.pessoa) === 'a definir'))){ if (c.equipe[t.funcao]) c.orig[t.funcao] = c.equipe[t.funcao]; c.equipe[t.funcao] = t.substituto; }
   });
   proximo = todos.find(c => pd(c.data) >= hoje) || null;
 }
@@ -510,6 +518,8 @@ let sel = null;
 const doMes = () => todos.filter(c => c.mes === mes);
 const acha = (d, h) => todos.find(c => c.data === d && c.horario === h);
 
+const btnLimpar = (c, estilo) => (sb && lider && (Object.keys(c.equipe).length) && !c.semEscala)
+  ? `<button class="btn" data-limpar-culto="${esc(c.data)}|${esc(c.horario)}" type="button" style="${estilo || ''}">Limpar equipe deste culto</button>` : '';
 const equipeView = c => {
   const e = {...c.equipe}; (c.vagas || []).forEach(f => { if (!e[f]) e[f] = 'A definir'; });
   return Object.fromEntries(Object.entries(e).sort((a, b) => FK.indexOf(a[0]) - FK.indexOf(b[0])));
@@ -617,7 +627,7 @@ function renderCal(){
       <h3>${esc(dataLonga(c))}</h3>
       <p style="margin-top:8px"><b>${esc(c.culto)}</b>, ${esc(quando(c))}</p>
       ${c.obs ? `<p class="obs muted">${esc(c.obs)}</p>` : ''}
-      <button class="btn" data-arte="${esc(c.data)}|${esc(c.horario)}" type="button" style="margin-top:14px">Gerar arte do dia</button>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="btn" data-arte="${esc(c.data)}|${esc(c.horario)}" type="button">Gerar arte do dia</button>${btnLimpar(c)}</div>
       ${Object.entries(c.orig).map(([f, p]) => `<p class="obs muted">${esc(c.equipe[f])} cobre ${esc(p)} como ${esc(fnome(f))}.</p>`).join('')}
     </div><div><div class="crew">${pilha(c)}</div></div>`).join('')
     : '<p class="muted">Nenhum culto neste mês.</p>';
@@ -636,7 +646,7 @@ function renderLista(){
       <div class="dd"><span class="n">${d.getDate()}</span><span class="w">${CURTO[d.getDay()]}</span></div>
       <div><header><h3>${esc(c.culto)}</h3><span class="muted">${esc(quando(c))}${past ? ', já aconteceu' : nx ? ', é o próximo' : ''}</span></header>
       ${c.obs ? `<p class="obs muted">${esc(c.obs)}</p>` : ''}
-      <div class="crew">${Object.entries(equipeView(c)).map(([f, p]) => `<span class="pill ${est(f)}" style="${q && !norm(p).includes(q) ? 'opacity:.35' : p === 'A definir' ? 'opacity:.7;border:1.5px dashed currentColor' : ''}">${esc(p)}<small>${esc(fnome(f))}</small></span>`).join('')}</div></div>
+      <div class="crew">${Object.entries(equipeView(c)).map(([f, p]) => `<span class="pill ${est(f)}" style="${q && !norm(p).includes(q) ? 'opacity:.35' : p === 'A definir' ? 'opacity:.7;border:1.5px dashed currentColor' : ''}">${esc(p)}<small>${esc(fnome(f))}</small></span>`).join('')}</div>${btnLimpar(c, 'margin-top:12px;min-height:36px;padding:0 14px;font-size:14px')}</div>
     </article>`;
   }).join('');
 }
@@ -1066,6 +1076,15 @@ async function publicaPedido(){
   $('#orPedido').value = ''; msg.textContent = sb ? 'Pedido publicado. Estamos orando com você.' : 'Pedido salvo neste aparelho.';
   await carregaPedidos();
 }
+async function limpaCulto(d, h){
+  const c = acha(d, h || ''); if (!c || !sb || !lider) return;
+  const funcs = [...new Set([...Object.keys(c.equipe), ...(c.vagas || [])])].sort((a, b) => FK.indexOf(a) - FK.indexOf(b));
+  if (!confirm(`Apagar as pessoas de "${c.culto}" (${dataLonga(c)})? As vagas ficam "a definir" e aparecem como pendência na Área do líder.`)) return;
+  await sb.from('cultos_limpos').delete().eq('culto_data', d).eq('culto_horario', h || '');
+  const r = await sb.from('cultos_limpos').insert({culto_data: d, culto_horario: h || '', funcoes: funcs, limpo_por: (lider.nome || (sessao && sessao.user.email) || '')});
+  if (r.error){ alert('Não foi possível limpar agora. Confira se o supabase.sql atualizado foi executado.'); return; }
+  await atualizaTudo();
+}
 async function apagaPedido(id){
   if (!sb || !confirm('Apagar este pedido de oração?')) return;
   await sb.from('pedidos_oracao').delete().eq('id', id);
@@ -1425,6 +1444,8 @@ async function carregaBanco(){
   const tr = await sb.from('trocas').select('*').eq('status', 'aprovada').gte('culto_data', ini);
   const pb = await sb.from('escala_publicada').select('*').gte('culto_data', ini);
   publicada = pb.error ? [] : (pb.data || []);
+  const lp = await sb.from('cultos_limpos').select('*').gte('culto_data', ini);
+  limpos = lp.error ? [] : (lp.data || []);
   if (!tr.error){ aprovadas = (tr.data || []).sort((a, b) => String(a.resolvido_em).localeCompare(String(b.resolvido_em))); }
   monta();
 }
@@ -1432,7 +1453,7 @@ async function semeiaVagas(){
   const faltam = [];
   todos.forEach(c => (c.vagas || []).forEach(f => {
     if (c.equipe[f]) return;
-    const existe = trocasLider.some(t => t.culto_data === c.data && (t.culto_horario || '') === c.horario && t.funcao === f && norm(t.pessoa) === 'a definir');
+    const existe = trocasLider.some(t => t.culto_data === c.data && (t.culto_horario || '') === c.horario && t.funcao === f && norm(t.pessoa) === 'a definir' && (t.status === 'pendente' || !c.limpoEm || new Date(t.criado_em) >= new Date(c.limpoEm)));
     if (!existe) faltam.push({culto_data: c.data, culto_horario: c.horario || '', culto_nome: c.culto, funcao: f, pessoa: 'A definir', motivo: 'Vaga a definir', status: 'pendente'});
   }));
   if (!faltam.length) return;
@@ -1733,6 +1754,7 @@ document.addEventListener('click', e => {
   const tr = t.closest('button[data-troca]');
   if (tr){ abrirTroca(acha(tr.dataset.d, tr.dataset.h), tr.dataset.tf); return; }
   const dn = t.closest('button[data-delniver]'); if (dn){ apagaNiver(dn.dataset.delniver); return; }
+  const lc = t.closest('button[data-limpar-culto]'); if (lc){ const [d, h] = lc.dataset.limparCulto.split('|'); limpaCulto(d, h); return; }
   const dp = t.closest('button[data-delped]'); if (dp){ apagaPedido(dp.dataset.delped); return; }
   const art = t.closest('button[data-arte]');
   if (art){ const [d, h] = art.dataset.arte.split('|'); abrirArte(todos.find(c => c.data === d && c.horario === (h || ''))); return; }
@@ -1799,7 +1821,7 @@ tudo(); renderFuncoes(); renderAvisos(); rota();
 if (sb){
   sb.auth.onAuthStateChange((_ev, ses) => {
     sessao = ses;
-    setTimeout(async () => { await carregaLider(); renderLider(); renderPedidos(); renderNivers(); }, 0);
+    setTimeout(async () => { await carregaLider(); tudo(); renderNivers(); }, 0);
   });
   atualizaTudo();
 }
