@@ -450,7 +450,8 @@ const pd = s => { const [y,m,d] = String(s).split('-').map(Number); return new D
 const toMin = h => { const [a,b] = String(h).split(':').map(Number); return a*60 + (b || 0); };
 const fmtH = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'); };
 const hLabel = h => { if (!h) return 'horário a definir'; const [a,b] = String(h).split(':'); return Number(a) + 'h' + (b && b !== '00' ? b : ''); };
-const quando = c => c.horario ? `chegada às ${hLabel(c.horario)}` : 'horário a definir';
+const quando = c => c.semEscala ? '' : c.horario ? `chegada às ${hLabel(c.horario)}` : 'horário a definir';
+const cultoLinha = c => c.semEscala ? c.culto : `${c.culto}, ${quando(c)}`;
 const fnome = f => (F[f] && F[f].nome) || f;
 const FK = Object.keys(F);
 const est = f => 's' + ((F[f] && F[f].cor) || ((Math.max(FK.indexOf(f), 0) % 3) + 1));
@@ -510,7 +511,7 @@ function monta(){
     if (c && c.limpoEm && !(t.resolvido_em && new Date(t.resolvido_em) >= new Date(c.limpoEm))) return;   // troca de antes da limpeza não vale mais
     if (c && t.substituto && (norm(c.equipe[t.funcao]) === norm(t.pessoa) || (!c.equipe[t.funcao] && norm(t.pessoa) === 'a definir'))){ if (c.equipe[t.funcao]) c.orig[t.funcao] = c.equipe[t.funcao]; c.equipe[t.funcao] = t.substituto; }
   });
-  proximo = todos.find(c => pd(c.data) >= hoje) || null;
+  proximo = todos.find(c => !c.semEscala && pd(c.data) >= hoje) || null;
 }
 monta();
 let mes = proximo ? proximo.mes : meses[meses.length - 1] || '';
@@ -578,7 +579,7 @@ dlgAg.addEventListener('click', e => { if (e.target === dlgAg) dlgAg.close(); })
 const zap = (txt, num) => 'https://wa.me/' + String(num || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(txt);
 
 function textoMes(){
-  return `*${C.ministerio || 'Escala'}: ${mesNome(mes)}*\n\n` + doMes().map(c => `*${dataCurta(c)}: ${c.culto}* (${quando(c)})\n` +
+  return `*${C.ministerio || 'Escala'}: ${mesNome(mes)}*\n\n` + doMes().map(c => `*${dataCurta(c)}: ${c.culto}*${c.semEscala ? '' : ' (' + quando(c) + ')'}\n` +
     Object.entries(equipeView(c)).map(([f, p]) => `${fnome(f)}: ${p}`).join('\n') + (c.obs ? `\nObs.: ${c.obs}` : '')).join('\n\n');
 }
 
@@ -593,7 +594,7 @@ function renderTopo(){
   $('#hero').innerHTML = `<div>
       <div class="live"><span class="dot"></span>${ehHoje ? 'Hoje tem culto' : 'Próximo culto'}</div>
       <h2>${esc(dataLonga(c))}</h2>
-      <p class="sub">${esc(c.culto)}, ${esc(quando(c))}</p>
+      <p class="sub">${esc(cultoLinha(c))}</p>
       <button class="btn" data-arte="${esc(c.data)}|${esc(c.horario)}" type="button" style="margin-top:16px;border-color:#fff;color:#fff">Gerar arte do dia</button>
     </div>
     <div class="crew">${pilha(c)}</div>`;
@@ -625,9 +626,9 @@ function renderCal(){
   $('#dia').innerHTML = ds.length ? ds.map(c => `<div>
       <p class="muted" style="margin-bottom:8px">${pd(c.data) < hoje ? 'Já aconteceu' : proximo === c ? 'Próximo culto' : 'Dia selecionado'}</p>
       <h3>${esc(dataLonga(c))}</h3>
-      <p style="margin-top:8px"><b>${esc(c.culto)}</b>, ${esc(quando(c))}</p>
+      <p style="margin-top:8px"><b>${esc(c.culto)}</b>${c.semEscala ? '' : ', ' + esc(quando(c))}</p>
       ${c.obs ? `<p class="obs muted">${esc(c.obs)}</p>` : ''}
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="btn" data-arte="${esc(c.data)}|${esc(c.horario)}" type="button">Gerar arte do dia</button>${btnLimpar(c)}</div>
+      ${c.semEscala ? '' : `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="btn" data-arte="${esc(c.data)}|${esc(c.horario)}" type="button">Gerar arte do dia</button>${btnLimpar(c)}</div>`}
       ${Object.entries(c.orig).map(([f, p]) => `<p class="obs muted">${esc(c.equipe[f])} cobre ${esc(p)} como ${esc(fnome(f))}.</p>`).join('')}
     </div><div><div class="crew">${pilha(c)}</div></div>`).join('')
     : '<p class="muted">Nenhum culto neste mês.</p>';
@@ -644,7 +645,7 @@ function renderLista(){
     const d = pd(c.data), past = d < hoje, nx = proximo === c;
     return `<article class="culto${past ? ' past' : ''}${nx ? ' prox' : ''}">
       <div class="dd"><span class="n">${d.getDate()}</span><span class="w">${CURTO[d.getDay()]}</span></div>
-      <div><header><h3>${esc(c.culto)}</h3><span class="muted">${esc(quando(c))}${past ? ', já aconteceu' : nx ? ', é o próximo' : ''}</span></header>
+      <div><header><h3>${esc(c.culto)}</h3><span class="muted">${esc(quando(c))}${past ? (c.semEscala ? 'já passou' : ', já aconteceu') : nx ? ', é o próximo' : ''}</span></header>
       ${c.obs ? `<p class="obs muted">${esc(c.obs)}</p>` : ''}
       <div class="crew">${Object.entries(equipeView(c)).map(([f, p]) => `<span class="pill ${est(f)}" style="${q && !norm(p).includes(q) ? 'opacity:.35' : p === 'A definir' ? 'opacity:.7;border:1.5px dashed currentColor' : ''}">${esc(p)}<small>${esc(fnome(f))}</small></span>`).join('')}</div>${btnLimpar(c, 'margin-top:12px;min-height:36px;padding:0 14px;font-size:14px')}</div>
     </article>`;

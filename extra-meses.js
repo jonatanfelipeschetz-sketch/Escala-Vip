@@ -20,6 +20,14 @@
     }
   })();
 
+  // Dezembro/26 — 29/12: não haverá culto.
+  (function(){
+    const dez = E.meses["2026-12"]; if (!dez) return;
+    const i = dez.findIndex(c => c.data === "2026-12-29");
+    const novo = { data: "2026-12-29", horario: "", culto: "Não haverá culto", equipe: {}, semEscala: true };
+    if (i >= 0) dez[i] = novo; else dez.push(novo);
+  })();
+
   // Fevereiro/27 — paleta: azul #2351e7, vermelho #e53338, cinza #dddddd
   E.temas["2027-02"] = {
     vinho: "#1d3fb8", topo: ["#0b1d6e", "#2351e7"], ouro: "#dddddd", tinta: "#0e1f66",
