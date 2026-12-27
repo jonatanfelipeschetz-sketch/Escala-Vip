@@ -628,7 +628,7 @@ function renderCal(){
       <h3>${esc(dataLonga(c))}</h3>
       <p style="margin-top:8px"><b>${esc(c.culto)}</b>${c.semEscala ? '' : ', ' + esc(quando(c))}</p>
       ${c.obs ? `<p class="obs muted">${esc(c.obs)}</p>` : ''}
-      ${c.semEscala ? '' : `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="btn" data-arte="${esc(c.data)}|${esc(c.horario)}" type="button">Gerar arte do dia</button>${btnLimpar(c)}</div>`}
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="btn" data-arte="${esc(c.data)}|${esc(c.horario)}" type="button">Gerar arte do dia</button>${btnLimpar(c)}</div>
       ${Object.entries(c.orig).map(([f, p]) => `<p class="obs muted">${esc(c.equipe[f])} cobre ${esc(p)} como ${esc(fnome(f))}.</p>`).join('')}
     </div><div><div class="crew">${pilha(c)}</div></div>`).join('')
     : '<p class="muted">Nenhum culto neste mês.</p>';
@@ -897,7 +897,7 @@ async function montaArteDia(c){
   ctx.fillStyle = ouro + '99'; ctx.fillRect(P, 150, W - P * 2, 2);
   txt(dataLonga(c).toUpperCase(), W / 2, 215, 60, 800, '#ffffff', W - P * 2);
   txt(c.culto, W / 2, 282, 42, 800, ouro, W - P * 2);
-  txt(c.horario ? `Chegada às ${hLabel(c.horario)}` : 'Horário a definir', W / 2, 336, 32, 600, '#ffffffe6', W - P * 2);
+  if (!c.semEscala || c.horario) txt(c.horario ? `Chegada às ${hLabel(c.horario)}` : 'Horário a definir', W / 2, 336, 32, 600, '#ffffffe6', W - P * 2);
   if (c.obs) txt(c.obs, W / 2, 378, 24, 500, '#ffffffbf', W - P * 2, 'center', 'italic');
   const A = mixHex(vinho, '#000000', .32);
   const rec = Object.entries(equipeView(c)).filter(([f]) => f.startsWith('recepcao')).map(([, p]) => p);
@@ -957,7 +957,7 @@ async function montaArteMulti(cultos){
     const rec = Object.entries(ev).filter(([f]) => f.startsWith('recepcao')).map(([, p]) => p);
     const est = Object.entries(ev).filter(([f]) => !f.startsWith('recepcao')).map(([, p]) => p);
     txt(c.culto, P, y0 + LINE / 2, n > 2 ? 28 : 34, 800, ouro, 600, 'left');
-    txt(c.horario ? `Chegada às ${hLabel(c.horario)}` : 'Horário a definir', W - P, y0 + LINE / 2, n > 2 ? 24 : 28, 600, '#ffffffe6', 360, 'right');
+    if (!c.semEscala || c.horario) txt(c.horario ? `Chegada às ${hLabel(c.horario)}` : 'Horário a definir', W - P, y0 + LINE / 2, n > 2 ? 24 : 28, 600, '#ffffffe6', 360, 'right');
     const cy = y0 + LINE, ch = secH - LINE;
     if (c.semEscala || (!rec.length && !est.length)){
       ctx.save(); rrect(P, cy, W - P * 2, ch, 24, ctx); ctx.clip(); ctx.fillStyle = c.semEscala ? gold(cy, ch) : A; ctx.fillRect(P, cy, W - P * 2, ch); ctx.restore();
