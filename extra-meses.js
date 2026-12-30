@@ -28,6 +28,13 @@
     if (i >= 0) dez[i] = novo; else dez.push(novo);
   })();
 
+  // Janeiro/27 — 10/01: a Equipe 3:16 serve a recepção (conta como escalada).
+  // "fixa: true" impede que a simulação ou uma escala publicada troque essa equipe.
+  (function(){
+    const c = (E.meses["2027-01"] || []).find(c => c.data === "2027-01-10");
+    if (c){ c.equipe = { recepcao1: "Equipe 3:16" }; c.fixa = true; }
+  })();
+
   // Fevereiro/27 — paleta: azul #2351e7, vermelho #e53338, cinza #dddddd
   E.temas["2027-02"] = {
     vinho: "#1d3fb8", topo: ["#0b1d6e", "#2351e7"], ouro: "#dddddd", tinta: "#0e1f66",

@@ -467,7 +467,7 @@ const oi = nome => `Oi${nome ? ', ' + nome : ''}!`;
 const ordena = (a, b) => (a.data + a.horario).localeCompare(b.data + b.horario);
 const rotulo = t => { const i = String(t).indexOf(': '); return i > 0 && i < 18 ? `<b>${esc(t.slice(0, i))}:</b> ${esc(t.slice(i + 2))}` : esc(t); };
 const OBRIG = (C.funcoesObrigatorias || []).filter(f => F[f]);
-const pessoasEquipe = () => [...new Set([...(D.equipe || []), ...todos.flatMap(c => Object.values(c.equipe))])].filter(n => !removido(n)).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+const pessoasEquipe = () => [...new Set([...(D.equipe || []), ...todos.flatMap(c => Object.values(c.equipe))])].filter(n => !removido(n) && !/^equipe /i.test(n)).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
 // Telefones por nome (D.contatos). Ignora acento, maiúscula e pontuação ao procurar.
 const nChave = n => norm(n).replace(/[^a-z0-9]+/g, ' ').trim();
@@ -497,7 +497,7 @@ function monta(){
   publicada.forEach(r => { const k = r.culto_data + '|' + (r.culto_horario || ''); (pub.get(k) || pub.set(k, []).get(k)).push(r); });
   todos.forEach(c => {
     const rs = pub.get(c.data + '|' + c.horario);
-    if (rs && rs.length){ c.equipe = {}; rs.slice().sort((a, b) => FK.indexOf(a.funcao) - FK.indexOf(b.funcao)).forEach(r => { c.equipe[r.funcao] = r.pessoa; }); }
+    if (rs && rs.length && !c.fixa){ c.equipe = {}; rs.slice().sort((a, b) => FK.indexOf(a.funcao) - FK.indexOf(b.funcao)).forEach(r => { c.equipe[r.funcao] = r.pessoa; }); }
   });
   limpos.forEach(l => {
     const c = todos.find(x => x.data === l.culto_data && x.horario === (l.culto_horario || ''));
@@ -1595,7 +1595,7 @@ function simulaEscala(cfg){
   const semResposta = pessoasEquipe().filter(n => !resp.has(nChave(n)));
   const pessoas = dispRows.map(r => ({nome: r.nome, k: nChave(r.nome), equipe: nChave(r.equipe || ''), indisp: new Set((r.datas || []).map(String)), sexo: sexoDe(r.nome)}))
     .concat(semResposta.map(n => ({nome: n, k: nChave(n), equipe: '', indisp: new Set(), sexo: sexoDe(n)})));
-  const cultos = doMes().filter(c => !c.semEscala).map(c => {
+  const cultos = doMes().filter(c => !c.semEscala && !c.fixa).map(c => {
     const d = pd(c.data), dom = d.getDay() === 0 && !/12 dias/i.test(c.culto), nc = norm(c.culto);
     return {c, dom, turno: d.getDay() === 0 ? (/manha/.test(nc) ? 'manha' : /noite/.test(nc) ? 'noite' : '') : ''};
   });
