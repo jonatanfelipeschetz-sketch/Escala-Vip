@@ -20,6 +20,7 @@
     };
     const paraLinha = (t, d) => {
       const x = d.data();
+      if (t === 'lideres') return { ...x, email: d.id }; // vale o ID do documento, como nas regras
       if (t !== 'disponibilidades') return { ...x, id: d.id };
       const resp = x.respostas || {};
       return { nome_chave: d.id, nome: x.nome, equipe: x.equipe, respondido_em: x.respondido_em,
