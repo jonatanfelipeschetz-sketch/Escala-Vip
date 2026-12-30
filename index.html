@@ -431,7 +431,11 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
   <div class="df"><span></span><button type="button" class="btn" id="trFechar">Fechar</button></div>
 </dialog>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="firebase-adapter.js"></script>
 <script>
 {
 const D = window.ESCALA || {config:{}, funcoes:{}, equipe:[], avisos:[], meses:{}};
@@ -477,10 +481,9 @@ const removido = n => REM.has(nChave(n));
 const CTT = {}; Object.entries(D.contatos || {}).forEach(([n, t]) => { CTT[nChave(n)] = String(t).replace(/\D/g, ''); });
 const numPessoa = nome => (nome && CTT[nChave(nome)]) || '';
 
-/* ---------- Supabase (opcional) ---------- */
-const SBC = C.supabase || {};
+/* ---------- Firebase (opcional) ---------- */
 let sb = null;
-try { if (SBC.url && SBC.anonKey && window.supabase) sb = window.supabase.createClient(SBC.url, SBC.anonKey); } catch(e){ sb = null; }
+try { sb = window.criaBanco(window.FIREBASE_CONFIG); } catch(e){ sb = null; }
 let sessao = null, lider = null, trocasLider = [], liderErro = '', ultimaAprovada = null;
 let simCfg = {max: 2, semana: 2, dom: 4, manha: 2, est: 1}, simRes = null, simMsg = '';
 let subLider = 'trocas', visDisp = 'pessoa', dispRows = [], dispErro = '', dispMsg = '';
@@ -1083,7 +1086,7 @@ async function limpaCulto(d, h){
   if (!confirm(`Apagar as pessoas de "${c.culto}" (${dataLonga(c)})? As vagas ficam "a definir" e aparecem como pendência na Área do líder.`)) return;
   await sb.from('cultos_limpos').delete().eq('culto_data', d).eq('culto_horario', h || '');
   const r = await sb.from('cultos_limpos').insert({culto_data: d, culto_horario: h || '', funcoes: funcs, limpo_por: (lider.nome || (sessao && sessao.user.email) || '')});
-  if (r.error){ alert('Não foi possível limpar agora. Confira se o supabase.sql atualizado foi executado.'); return; }
+  if (r.error){ alert('Não foi possível limpar agora. Confira se as regras do Firestore foram publicadas.'); return; }
   await atualizaTudo();
 }
 async function apagaPedido(id){
@@ -1182,7 +1185,7 @@ function renderNivers(){
   $('#nvGerar').disabled = !lista.length;
   $('#nvNomes').innerHTML = pessoasEquipe().map(n => `<option value="${esc(n)}"></option>`).join('');
   $('#nvAviso').textContent = !sb ? '' : podeEditar ? '' : 'Só os líderes adicionam aniversários. Se você é líder, entre na Área do líder.';
-  const vazio = !sb ? 'Os aniversariantes ainda não estão ativos. Falta ligar o Supabase (veja o README).'
+  const vazio = !sb ? 'Os aniversariantes ainda não estão ativos. Falta ligar o Firebase (veja o README).'
     : nvEstado === 'carregando' ? 'Carregando…'
     : nvEstado === 'erro' ? 'Não foi possível carregar os aniversariantes. Tente de novo em instantes.'
     : `Nenhum aniversário cadastrado em ${MESES[nvSel - 1]}.`;
@@ -1343,7 +1346,7 @@ function fiRenderDatas(){
 function renderServir(){
   const lista = fiMeses(), sel = $('#fiMes'), atual = sel.value;
   $('#fiForm').hidden = !sb || !lista.length;
-  $('#fiAviso').textContent = !sb ? 'O formulário ainda não está ativo. Falta ligar o Supabase.' : !lista.length ? 'O calendário do próximo mês ainda não foi publicado.' : '';
+  $('#fiAviso').textContent = !sb ? 'O formulário ainda não está ativo. Falta ligar o Firebase.' : !lista.length ? 'O calendário do próximo mês ainda não foi publicado.' : '';
   if (!lista.length) return;
   const prox = fiChaveMes(new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1));
   sel.innerHTML = lista.map(m => `<option value="${m}">${esc(mesTxt(m))}</option>`).join('');
@@ -1473,14 +1476,14 @@ async function carregaLider(){
   if (!t.error) trocasLider = t.data || [];
   const dd = await sb.from('disponibilidades').select('nome_chave,nome,equipe,datas,meses').order('nome', {ascending: true});
   await semeiaVagas();
-  dispErro = dd.error ? 'Não foi possível carregar as indisponibilidades. Confira se o supabase-indisponibilidades.sql foi executado.' : '';
+  dispErro = dd.error ? 'Não foi possível carregar as indisponibilidades. Confira se as regras do Firestore foram publicadas.' : '';
   dispRows = dd.error ? [] : (dd.data || []).filter(r => !removido(r.nome));
 }
 const dataTr = t => { const d = pd(t.culto_data); return `${CURTO[d.getDay()]} ${d.getDate()}/${String(d.getMonth() + 1).padStart(2, '0')}`; };
 function renderLider(){
   const el = $('#lider'); if (!el) return;
   const cab = '<div class="head"><h2>área do líder</h2></div>';
-  if (!sb){ el.innerHTML = cab + '<p class="muted">A área do líder ainda não está ativa. Falta ligar o Supabase (veja o README).</p>'; return; }
+  if (!sb){ el.innerHTML = cab + '<p class="muted">A área do líder ainda não está ativa. Falta ligar o Firebase (veja o README).</p>'; return; }
   if (!sessao){
     if (el.querySelector('#formLogin')) { const m = el.querySelector('#lgMsg'); if (m) m.textContent = liderErro; return; }
     el.innerHTML = cab + `<form id="formLogin" class="login">
@@ -1708,7 +1711,7 @@ async function publicarSim(){
   const [y, m] = mes.split('-').map(Number), ult = String(new Date(y, m, 0).getDate()).padStart(2, '0');
   const del = await sb.from('escala_publicada').delete().gte('culto_data', `${mes}-01`).lte('culto_data', `${mes}-${ult}`);
   const ins = del.error ? del : await sb.from('escala_publicada').insert(linhas);
-  if (ins.error){ simMsg = 'Não foi possível publicar. Confira se o supabase.sql atualizado foi executado.'; renderLider(); return; }
+  if (ins.error){ simMsg = 'Não foi possível publicar. Confira se as regras do Firestore foram publicadas.'; renderLider(); return; }
   simMsg = 'Escala publicada! Já aparece no site para todos.';
   await atualizaTudo();
 }
