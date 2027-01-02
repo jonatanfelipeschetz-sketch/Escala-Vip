@@ -114,6 +114,13 @@ button.cel{cursor:pointer}button.cel:hover{border-color:var(--ink)}
 .pl-card .fld{margin:12px 0}
 .pl-card input,.pl-card select{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
 .pl-card input[type=date]{-webkit-appearance:none;appearance:none;min-height:48px;text-align:left}
+.lv-card{border-left:6px solid var(--vinho)}
+.lv-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 2px}
+.lv-nums .pl-num{text-align:center;padding:14px 4px}
+.lv-dupla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.lv-salvar{width:100%;justify-content:center;min-height:52px;margin-top:10px}
+.lv{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.lv:first-child{border-top:0}
 .pl-barra{height:10px;border-radius:9px;background:var(--soft);overflow:hidden;margin:12px 0 8px}.pl-barra span{display:block;height:100%;background:var(--ink)}
 .pl-nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
 .pl-num{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:14px 16px}
@@ -123,7 +130,7 @@ button.cel{cursor:pointer}button.cel:hover{border-color:var(--ink)}
 .pl-c input{width:22px;height:22px;flex:none;accent-color:var(--vinho)}
 .pl-grade{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0}
 .pl-livro{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:6px 16px;margin-bottom:10px}
-.pl-livro.lv{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 16px}.lv>div{min-width:0;overflow-wrap:anywhere}
+.lv>div{min-width:0;overflow-wrap:anywhere}
 .pl-livro>button:first-child{display:block;width:100%;min-height:48px;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
 .fi-card{border:1px solid var(--line);border-radius:18px;background:var(--card);padding:18px 20px;margin:0 0 12px}
 .fi-card .fld{margin:0}.fi-card .fld+.fld{margin-top:14px}
@@ -366,18 +373,24 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
         <h3 class="sec">todos os livros</h3><div id="plLivros"></div>
       </div>
       <div id="v-livros" hidden>
-        <div class="pl-card">
-          <h3>Registrar livro lido</h3>
+        <div class="pl-card lv-card">
+          <h3>Leitura de livros</h3>
+          <p class="muted">Registre os livros que você lê. Fica salvo só neste aparelho e navegador; ninguém mais vê.</p>
+          <div class="lv-nums" id="lvResumo"></div>
+        </div>
+        <div class="pl-card lv-card">
+          <h3>Adicionar livro</h3>
           <label class="fld">Nome do livro<input id="lvNome" maxlength="120" autocomplete="off"></label>
           <label class="fld">Autor<input id="lvAutor" maxlength="80" autocomplete="off"></label>
-          <label class="fld">Páginas<input id="lvPag" type="number" inputmode="numeric" min="1"></label>
-          <label class="fld">Data de conclusão<input id="lvData" type="date"></label>
-          <button class="btn main" type="button" id="lvSalvar">Adicionar livro</button>
+          <div class="lv-dupla">
+            <label class="fld">Páginas<input id="lvPag" type="number" inputmode="numeric" min="1"></label>
+            <label class="fld">Data de conclusão<input id="lvData" type="date"></label>
+          </div>
+          <p class="muted" style="font-size:14px">Deixe a data em branco enquanto estiver lendo. Só entram na contagem os livros com data de conclusão de hoje ou anterior.</p>
+          <button class="btn main lv-salvar" type="button" id="lvSalvar">Salvar livro</button>
           <p class="msg" id="lvMsg" role="status"></p>
         </div>
-        <p class="muted" style="font-size:14px">Sua lista fica salva só neste aparelho e navegador.</p>
-        <div class="pl-nums" id="lvResumo"></div>
-        <div id="lvLista"></div>
+        <div class="pl-card lv-card"><h3>Meus livros</h3><div id="lvLista"></div></div>
       </div>
     </section>
 

@@ -111,28 +111,33 @@
   /* Leitura de livros (só neste navegador) */
   let livros = le('vip:livros', []);
   const txt = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const concluido = x => !!x.data && x.data <= iso(new Date());
   function renderLivros(){
-    const paginas = livros.reduce((s, x) => s + x.paginas, 0);
-    el('lvResumo').innerHTML = `<div class="pl-num"><b>${livros.length}</b><span>${livros.length === 1 ? 'livro lido' : 'livros lidos'}</span></div><div class="pl-num"><b>${paginas.toLocaleString('pt-BR')}</b><span>páginas lidas</span></div>`;
-    el('lvLista').innerHTML = livros.length ? [...livros].sort((a, b) => b.data.localeCompare(a.data)).map(x => `<div class="pl-livro lv"><div><b>${txt(x.nome)}</b><br>${txt(x.autor)}<br><span class="muted">${x.paginas} páginas · concluído em ${br(x.data)}</span></div>
-      <button type="button" class="btn" data-apagalivro="${x.id}" aria-label="Apagar ${txt(x.nome)}">Apagar</button></div>`).join('') : '<p class="muted">Nenhum livro registrado ainda.</p>';
+    const feitos = livros.filter(concluido), paginas = feitos.reduce((s, x) => s + x.paginas, 0);
+    const cartao = (n, t) => `<div class="pl-num"><b>${n.toLocaleString('pt-BR')}</b><span>${t}</span></div>`;
+    el('lvResumo').innerHTML = cartao(feitos.length, 'livros concluídos') + cartao(paginas, 'páginas lidas') + cartao(livros.length - feitos.length, 'em leitura');
+    // em leitura primeiro, depois os concluídos mais recentes
+    const chave = x => concluido(x) ? x.data : '9999';
+    el('lvLista').innerHTML = livros.length ? [...livros].sort((a, b) => chave(b).localeCompare(chave(a))).map(x => `<div class="lv"><div><b>${txt(x.nome)}</b><br>${txt(x.autor)}<br><span class="muted">${x.paginas} páginas · ${concluido(x) ? 'concluído em ' + br(x.data) : 'em leitura'}</span></div>
+      <span>${concluido(x) ? '' : `<button type="button" class="btn" data-concluilivro="${x.id}">Concluir hoje</button> `}<button type="button" class="btn" data-apagalivro="${x.id}" aria-label="Apagar ${txt(x.nome)}">Apagar</button></span></div>`).join('') : '<p class="muted">Nenhum livro registrado ainda.</p>';
   }
   function salvaLivros(){
     try { localStorage.setItem('vip:livros', JSON.stringify(livros)); return true; } catch(e){ return false; }
   }
   el('lvSalvar').addEventListener('click', () => {
     const nome = el('lvNome').value.trim(), autor = el('lvAutor').value.trim(), paginas = Math.floor(Number(el('lvPag').value)), data = el('lvData').value;
-    if (!nome || !autor || !data || !(paginas > 0)){ el('lvMsg').textContent = 'Preencha os quatro campos.'; return; }
+    if (!nome || !autor || !(paginas > 0)){ el('lvMsg').textContent = 'Preencha o nome, o autor e as páginas.'; return; }
     livros.push({ id: Date.now(), nome, autor, paginas, data });
-    el('lvMsg').textContent = salvaLivros() ? `“${nome}” adicionado.` : 'Este navegador não permitiu salvar.';
-    el('lvNome').value = el('lvAutor').value = el('lvPag').value = '';
+    el('lvMsg').textContent = salvaLivros() ? `“${nome}” salvo.` : 'Este navegador não permitiu salvar.';
+    el('lvNome').value = el('lvAutor').value = el('lvPag').value = el('lvData').value = '';
     renderLivros();
   });
   el('lvLista').addEventListener('click', e => {
+    const c = e.target.closest('[data-concluilivro]'), lido = c && livros.find(l => String(l.id) === c.dataset.concluilivro);
+    if (lido){ lido.data = iso(new Date()); salvaLivros(); renderLivros(); return; }
     const b = e.target.closest('[data-apagalivro]'), x = b && livros.find(l => String(l.id) === b.dataset.apagalivro);
     if (x && confirm(`Apagar “${x.nome}”?`)){ livros = livros.filter(l => l !== x); salvaLivros(); renderLivros(); }
   });
-  el('lvData').value = iso(new Date());
   renderLivros();
   el('v-plano').addEventListener('change', e => { const i = e.target.dataset.cap; if (i !== undefined) marca([Number(i)], e.target.checked); });
   el('v-plano').addEventListener('click', e => {
