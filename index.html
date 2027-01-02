@@ -121,6 +121,8 @@ button.cel{cursor:pointer}button.cel:hover{border-color:var(--ink)}
 .lv-salvar{width:100%;justify-content:center;min-height:52px;margin-top:10px}
 .lv{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .lv:first-child{border-top:0}
+.lv-cat{font-size:17px;margin:14px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--ink)}
+.lv-mes{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;margin:14px 0 0}
 .pl-barra{height:10px;border-radius:9px;background:var(--soft);overflow:hidden;margin:12px 0 8px}.pl-barra span{display:block;height:100%;background:var(--ink)}
 .pl-nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
 .pl-num{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:14px 16px}
@@ -391,6 +393,12 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
           <p class="msg" id="lvMsg" role="status"></p>
         </div>
         <div class="pl-card lv-card"><h3>Meus livros</h3><div id="lvLista"></div></div>
+        <div class="pl-card lv-card">
+          <h3>Relatório para compartilhar</h3>
+          <label class="fld">Período<select id="lvPeriodo"></select></label>
+          <button class="btn main lv-salvar" type="button" id="lvRel">Compartilhar relatório (JPEG)</button>
+          <p class="msg" id="lvRelMsg" role="status"></p>
+        </div>
       </div>
     </section>
 
