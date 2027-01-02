@@ -39,8 +39,19 @@
     [/sabedoria/i, 'Sabedoria começa ouvindo a Deus. Antes de decidir algo hoje, pare e ore.'],
     [/./, 'Leia o capítulo inteiro e pergunte: o que isto revela sobre Deus e o que Ele me convida a fazer?']
   ];
+  // Leitura do dia: definida na primeira visita do dia; os capítulos marcados continuam na lista
+  function listaHoje(){
+    const data = iso(new Date()), chave = [data, plano.ini, plano.fim, plano.ordem].join('|');
+    const salvo = le('vip:hoje', null);
+    if (salvo && salvo.chave === chave) return salvo.ids;
+    const faltam = ordem().filter(i => !lidos.has(i)), dias = diasRestantes();
+    const ids = data < plano.ini || !dias ? [] : faltam.slice(0, Math.ceil(faltam.length / dias));
+    grava('vip:hoje', { chave, ids });
+    return ids;
+  }
+  const diasRestantes = () => Math.max(0, num(plano.fim) - Math.max(num(iso(new Date())), num(plano.ini)) + 1);
   function versiculo(){
-    const hoje = trechoHoje(), dia = num(iso(new Date()));
+    const doDia = listaHoje(), hoje = doDia.length ? doDia : trechoHoje(), dia = num(iso(new Date()));
     let lista = hoje.flatMap(i => (B.v[i] || []).map(v => [i, v]));
     const destaque = lista.filter(x => x[1][2]); // versículos de encorajamento têm prioridade
     if (destaque.length) lista = destaque;
@@ -58,38 +69,71 @@
 
   const caixa = (i, rotulo) => `<label class="pl-c"><input type="checkbox" data-cap="${i}"${lidos.has(i) ? ' checked' : ''}> ${rotulo}</label>`;
   function render(){
-    const faltam = ordem().filter(i => !lidos.has(i)), versos = faltam.reduce((s, i) => s + caps[i].v, 0);
-    const hoje = num(iso(new Date())), dias = Math.max(0, num(plano.fim) - Math.max(hoje, num(plano.ini)) + 1);
-    const porDia = dias ? Math.ceil(faltam.length / dias) : 0, pct = Math.floor((caps.length - faltam.length) / caps.length * 100);
-    const meta = !faltam.length ? 'Você concluiu a Bíblia inteira. Glória a Deus! 🎉'
-      : !dias ? 'O prazo terminou. Escolha novas datas: o que já foi lido continua marcado.'
-      : `Para terminar até ${br(plano.fim)}: <b>${porDia} ${porDia === 1 ? 'capítulo' : 'capítulos'}</b> (cerca de ${Math.ceil(versos / dias)} versículos) por dia, em ${dias} dias.`;
-    el('plResumo').innerHTML = `<div class="pl-barra"><span style="width:${pct}%"></span></div>
-      <p><b>${pct}%</b> lido · faltam <b>${faltam.length}</b> capítulos e <b>${versos.toLocaleString('pt-BR')}</b> versículos</p><p>${meta}</p>`;
-    el('plProx').innerHTML = faltam.slice(0, porDia || 3).slice(0, 40).map(i => caixa(i, nomeCap(i))).join('');
-    const livros = [...new Set(ordem().map(i => caps[i].l))];
-    el('plLivros').innerHTML = livros.map(l => {
+    const faltam = ordem().filter(i => !lidos.has(i)), versos = faltam.reduce((s, i) => s + caps[i].v, 0), dias = diasRestantes();
+    const pct = (Math.floor((caps.length - faltam.length) / caps.length * 1000) / 10).toLocaleString('pt-BR');
+    const porDia = n => dias ? Math.ceil(n / dias).toLocaleString('pt-BR') : '–';
+    const cartao = (n, t) => `<div class="pl-num"><b>${n}</b><span>${t}</span></div>`;
+    el('plResumo').innerHTML = `<p>De ${br(plano.ini)} a ${br(plano.fim)}, ${plano.ordem === 'crono' ? 'ordem cronológica' : 'ordem da Bíblia'}.</p>
+      <div class="pl-barra"><span style="width:${(caps.length - faltam.length) / caps.length * 100}%"></span></div>
+      <p><b>${pct}%</b> concluído</p>
+      <div class="pl-nums">${cartao(faltam.length.toLocaleString('pt-BR'), 'capítulos faltam')}${cartao(versos.toLocaleString('pt-BR'), 'versículos faltam')}${cartao(porDia(faltam.length), 'capítulos por dia')}${cartao(porDia(versos), 'versículos por dia')}</div>
+      <p class="muted">${!faltam.length ? 'Você concluiu a Bíblia inteira. Glória a Deus! 🎉' : dias ? `${dias} dias até o prazo.` : 'O prazo terminou. Crie um novo plano: o que já foi lido continua marcado.'}</p>`;
+    const hoje = listaHoje();
+    el('plProx').innerHTML = hoje.length ? hoje.map(i => caixa(i, `${nomeCap(i)} <small class="muted">(${caps[i].v} vers.)</small>`)).join('')
+      : `<p class="muted">${iso(new Date()) < plano.ini ? `Seu plano começa em ${br(plano.ini)}.` : 'Nada para hoje.'}</p>`;
+    el('plLivros').innerHTML = [...new Set(ordem().map(i => caps[i].l))].map(l => {
       const q = B.qtd[l].length, n = B.qtd[l].filter((_, c) => lidos.has(ini[l] + c)).length;
-      return `<div class="pl-livro"><button type="button" data-livro="${l}" aria-expanded="${aberto === l}"><b>${B.nomes[l]}</b><span>${n}/${q}${n === q ? ' ✓' : ''}</span></button>
+      return `<div class="pl-livro"><button type="button" data-livro="${l}" aria-expanded="${aberto === l}">${aberto === l ? '▼' : '▶'} <b>${B.nomes[l]}</b> <span class="muted">${n}/${q}${n === q ? ' ✓' : ''}</span></button>
         ${aberto === l ? `<div class="pl-grade">${Array.from({ length: q }, (_, c) => caixa(ini[l] + c, c + 1)).join('')}</div>
         <button type="button" class="btn" data-todos="${l}">${n === q ? 'Desmarcar livro' : 'Marcar livro inteiro'}</button>` : ''}</div>`;
     }).join('');
   }
   function form(){
     el('plTipo').value = plano.tipo; el('plOrdem').value = plano.ordem; el('plIni').value = plano.ini; el('plFim').value = plano.fim;
-    el('plFim').disabled = plano.tipo !== 'p';
+    ajusta();
   }
+  const ajusta = () => { el('plFimL').hidden = el('plTipo').value !== 'p'; };
   function muda(){
     const tipo = el('plTipo').value, i = el('plIni').value || iso(new Date());
     const f = tipo === 'p' ? el('plFim').value : fim(i, Number(tipo));
     el('plMsg').textContent = '';
-    if (!f || f < i){ el('plFim').disabled = false; el('plMsg').textContent = 'A data final precisa ser depois da inicial.'; return; }
+    if (!f || f < i){ el('plMsg').textContent = 'A data final precisa ser depois da inicial.'; return; }
     plano = { tipo, ini: i, fim: f, ordem: el('plOrdem').value };
     grava('vip:plano', plano); form(); render(); versiculo();
+    el('plCriar').open = false;
   }
   function marca(ids, sim){ ids.forEach(i => sim ? lidos.add(i) : lidos.delete(i)); grava('vip:lidos', [...lidos]); render(); }
 
-  ['plTipo', 'plOrdem', 'plIni', 'plFim'].forEach(id => el(id).addEventListener('change', muda));
+  el('plTipo').addEventListener('change', ajusta);
+  el('plComecar').addEventListener('click', muda);
+  el('plCriar').open = !le('vip:plano', null);
+
+  /* Leitura de livros (só neste navegador) */
+  let livros = le('vip:livros', []);
+  const txt = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function renderLivros(){
+    const paginas = livros.reduce((s, x) => s + x.paginas, 0);
+    el('lvResumo').innerHTML = `<div class="pl-num"><b>${livros.length}</b><span>${livros.length === 1 ? 'livro lido' : 'livros lidos'}</span></div><div class="pl-num"><b>${paginas.toLocaleString('pt-BR')}</b><span>páginas lidas</span></div>`;
+    el('lvLista').innerHTML = livros.length ? [...livros].sort((a, b) => b.data.localeCompare(a.data)).map(x => `<div class="pl-livro lv"><div><b>${txt(x.nome)}</b><br>${txt(x.autor)}<br><span class="muted">${x.paginas} páginas · concluído em ${br(x.data)}</span></div>
+      <button type="button" class="btn" data-apagalivro="${x.id}" aria-label="Apagar ${txt(x.nome)}">Apagar</button></div>`).join('') : '<p class="muted">Nenhum livro registrado ainda.</p>';
+  }
+  function salvaLivros(){
+    try { localStorage.setItem('vip:livros', JSON.stringify(livros)); return true; } catch(e){ return false; }
+  }
+  el('lvSalvar').addEventListener('click', () => {
+    const nome = el('lvNome').value.trim(), autor = el('lvAutor').value.trim(), paginas = Math.floor(Number(el('lvPag').value)), data = el('lvData').value;
+    if (!nome || !autor || !data || !(paginas > 0)){ el('lvMsg').textContent = 'Preencha os quatro campos.'; return; }
+    livros.push({ id: Date.now(), nome, autor, paginas, data });
+    el('lvMsg').textContent = salvaLivros() ? `“${nome}” adicionado.` : 'Este navegador não permitiu salvar.';
+    el('lvNome').value = el('lvAutor').value = el('lvPag').value = '';
+    renderLivros();
+  });
+  el('lvLista').addEventListener('click', e => {
+    const b = e.target.closest('[data-apagalivro]'), x = b && livros.find(l => String(l.id) === b.dataset.apagalivro);
+    if (x && confirm(`Apagar “${x.nome}”?`)){ livros = livros.filter(l => l !== x); salvaLivros(); renderLivros(); }
+  });
+  el('lvData').value = iso(new Date());
+  renderLivros();
   el('v-plano').addEventListener('change', e => { const i = e.target.dataset.cap; if (i !== undefined) marca([Number(i)], e.target.checked); });
   el('v-plano').addEventListener('click', e => {
     const a = e.target.closest('[data-livro]'), t = e.target.closest('[data-todos]');
