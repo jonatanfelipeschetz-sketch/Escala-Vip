@@ -105,6 +105,15 @@ button.cel{cursor:pointer}button.cel:hover{border-color:var(--ink)}
 .culto .obs{margin:-4px 0 12px;font-size:15px}
 .culto .crew{justify-content:flex-start}
 .empty{padding:28px 0;color:var(--muted)}
+.vd{background:var(--soft);border-radius:18px;padding:20px;margin-bottom:32px;display:grid;gap:10px;justify-items:start}
+.vd blockquote{margin:0;font-size:22px;font-weight:700;line-height:1.35}
+.sub{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}.sub a{text-decoration:none}
+.pl-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;max-width:640px}
+.pl-barra{height:10px;border-radius:9px;background:var(--soft);overflow:hidden;margin:16px 0 8px}.pl-barra span{display:block;height:100%;background:var(--ink)}
+.pl-grade{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.pl-c{display:flex;gap:8px;align-items:center;min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:12px}
+.pl-livro{border-bottom:1px solid var(--line);padding:4px 0}
+.pl-livro>button:first-child{display:flex;justify-content:space-between;width:100%;min-height:44px;align-items:center;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
 .fi-card{border:1px solid var(--line);border-radius:18px;background:var(--card);padding:18px 20px;margin:0 0 12px}
 .fi-card .fld{margin:0}.fi-card .fld+.fld{margin-top:14px}
 .fi-grupo legend{float:left;width:100%;padding:0;margin-bottom:8px;font-size:17px;line-height:1.35}
@@ -223,7 +232,7 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
 
 <nav class="tabs" aria-label="Seções">
   <div class="wrap">
-    <a href="#calendario">Calendário</a>
+    <a href="#calendario">Página inicial</a>
     <a href="#lista">Lista</a>
     <a href="#minha">Minha escala</a>
     <a href="#funcoes">Funções</a>
@@ -238,6 +247,13 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
 <main>
   <div class="wrap">
     <section id="v-calendario">
+      <div class="head"><h2>versículo do dia</h2></div>
+      <div class="vd">
+        <blockquote id="vdTexto"></blockquote><p class="muted" id="vdRef"></p>
+        <p id="vdRefl"></p><p class="muted" id="vdHoje"></p>
+        <a class="btn main" href="#plano">Abrir plano de leitura</a>
+      </div>
+      <div class="head"><h2>agenda</h2></div>
       <div class="head"><h2 id="calTitulo"></h2><div class="legend" id="legenda"></div></div>
       <div class="cal" id="cal"></div>
       <div class="dia" id="dia" aria-live="polite"></div>
@@ -308,9 +324,13 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
 
     <section id="v-oracao" hidden>
       <div class="head"><h2>relógio de oração</h2></div>
+      <nav class="sub" aria-label="Seções do relógio de oração"><a class="btn" href="#oracao">Alvos de Oração</a><a class="btn" href="#pedidos">Pedidos de Oração</a><a class="btn" href="#plano">Plano de leitura Bíblica</a></nav>
+      <div id="v-alvos">
       <p class="muted" style="margin-bottom:18px;max-width:60ch">Alvos de oração do Ministério VIP. Separe pelo menos 15 minutos do seu dia para interceder por eles.</p>
       <ol class="alvos" id="alvosLista"></ol>
       <button class="btn main" id="orGerar" type="button" style="margin:22px 0 40px">Gerar imagem para compartilhar</button>
+      </div>
+      <div id="v-pedidos" hidden>
       <h3 class="sec">pedidos de oração</h3>
       <div style="display:grid;gap:12px;max-width:640px;margin-bottom:28px">
         <label class="fld">Seu nome (opcional)<input id="orNome" type="text" maxlength="60" autocomplete="given-name"></label>
@@ -319,6 +339,21 @@ h3.sec{font-size:clamp(30px,4vw,40px);margin:8px 0 14px;text-transform:lowercase
         <p class="msg" id="orMsg"></p>
       </div>
       <div class="lst" id="orLista"></div>
+      </div>
+      <div id="v-plano" hidden>
+        <h3 class="sec">plano de leitura bíblica</h3>
+        <p class="muted" style="margin-bottom:14px">Seu progresso fica salvo somente neste navegador. Ninguém mais vê.</p>
+        <div class="pl-form">
+          <label class="fld">Plano<select id="plTipo"><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">1 ano</option><option value="p">Personalizado</option></select></label>
+          <label class="fld">Ordem<select id="plOrdem"><option value="normal">Ordem da Bíblia</option><option value="crono">Cronológica (aproximada)</option></select></label>
+          <label class="fld">Início<input type="date" id="plIni"></label>
+          <label class="fld">Fim<input type="date" id="plFim"></label>
+        </div>
+        <p class="msg" id="plMsg"></p>
+        <div id="plResumo"></div>
+        <h3 class="sec">próximas leituras</h3><div class="pl-grade" id="plProx"></div>
+        <h3 class="sec">todos os livros</h3><div id="plLivros"></div>
+      </div>
     </section>
 
     <section id="v-servir" hidden>
@@ -1796,7 +1831,10 @@ $('#copiar').addEventListener('click', e => {
 
 const VIEWS = ['calendario','lista','minha','funcoes','avisos','aniversarios','oracao','servir','lider'];
 function rota(){
-  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'calendario';
+  const h = location.hash.slice(1), parte = h === 'pedidos' || h === 'plano' ? h : 'alvos';
+  const v = parte !== 'alvos' ? 'oracao' : VIEWS.includes(h) ? h : 'calendario';
+  ['alvos', 'pedidos', 'plano'].forEach(x => { $('#v-' + x).hidden = x !== parte; });
+  document.querySelectorAll('#v-oracao .sub a').forEach(a => a.classList.toggle('main', a.getAttribute('href') === '#' + (parte === 'alvos' ? 'oracao' : parte)));
   VIEWS.forEach(x => { $('#v-' + x).hidden = x !== v; });
   document.querySelectorAll('.tabs a').forEach(a => {
     if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -1831,5 +1869,7 @@ if (sb){
 }
 }
 </script>
+<script src="biblia.js"></script>
+<script src="leitura.js"></script>
 </body>
 </html>
